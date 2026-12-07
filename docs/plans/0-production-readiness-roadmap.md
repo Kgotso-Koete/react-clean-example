@@ -1,0 +1,92 @@
+# Production Readiness Roadmap (frontend)
+
+> **Roadmap, not an implementation plan.**
+>
+> The gaps between this frontend and what a real production deployment needs, written down so the list survives across sessions. It's the frontend's counterpart of the backend's roadmap (https://github.com/Kgotso-Koete/fastapi-clean-example/blob/master/docs/plans/0-production-readiness-roadmap.md), and stays generic: it assumes no business domain or deployment target.
+>
+> **When this work happens** (decided by the human maintainer on 2026-12-07):
+> 1. Plans 1 to 7 first, each built from its user stories (`docs/plans/user-stories/`).
+> 2. Then the items below, each turned into its own numbered plan when it's picked up: the last set of changes before the app ships.
+>
+> The human maintainer's words: "We will focus on building the frontend using user stories and plans, and then use the production readiness roadmap as the last set of changes before shipping the app."
+>
+> **Draft, not yet researched.** Each item is researched in its own plan (AGENTS.md 6.2); the wording here is a starting point.
+
+---
+
+## Frontend and backend versions
+
+The frontend and the backend are released separately, each with its own version in its own `CHANGELOG.md`. This table records which backend versions each frontend version is known to work with.
+
+| Frontend | Date | Backend it was checked against |
+|---|---|---|
+| 0.1.0 | 2026-12-07 | None needed: no screen calls the backend yet. The stories were written against backend 0.20.4 and its unmerged plan 17 branch. |
+
+**The rules:**
+- **Every frontend release says which backend it was checked against.** Its `CHANGELOG.md` entry has a **Backend:** line naming the backend version, or "none", and this table copies it in the same change.
+- **"Checked against" means both of these, nothing less:**
+  - the API types the frontend uses were generated from that backend version's API description (its OpenAPI schema, once plan 2 generates the types);
+  - the plan's human checks ran against that backend version.
+- **A version number alone promises nothing.** Before 1.0.0 (AGENTS.md 4.8), any backend release may change its API, so a frontend version is only listed as working with the backend versions it was actually checked against.
+- **A new backend release that changes the API** is checked in the frontend's next release: regenerate the types, run every test, repeat the affected human checks, and add the result here.
+- `package.json`'s `version` is upstream's and doesn't follow these versions (see "Also worth a look").
+
+---
+
+## Checklist (summary)
+
+**Already done**
+
+- Nothing yet: 0.1.0 is the stories, plan 1 and the working agreement, with no code.
+
+**P0: the floor for any real deployment**
+
+- [ ] A production build served by a small web server in its own Docker image, never the development server
+- [ ] The app and the API served from one HTTPS address in production
+- [ ] New versions reach every browser after a deploy
+- [ ] The app tells people plainly when the backend isn't a version it was checked against
+- [ ] Deploying past CI, with rollback, keeping the frontend and backend in a checked pair
+- [ ] CI for this repository that runs the same `make` commands in Docker
+
+**P1: important, depending on who uses the app**
+
+- [ ] Accessibility of the new screens (WCAG 2.2 AA)
+- [ ] Languages: translate the new screens, or offer only complete languages
+- [ ] Browser error reporting, off until the operator turns it on
+- [ ] A written list of supported browsers, which the build targets
+- [ ] A size budget for what each page downloads
+- [ ] A fork's name, logo and page title set in one place
+
+**Also worth a look**
+
+- [ ] Decide whether `package.json`'s `version` follows this repository's versions
+- [ ] Automatic test-coverage gating
+- [ ] Code to carry browser-kept data across upgrades, from 1.0.0 on
+- [ ] The chatbot page's outside AI service: on or off by default
+
+---
+
+## P0: the floor for any real deployment
+
+- **A production build, served properly.** Today the app only runs as Umi's development server (`npm start`, plan 1's `make upd`). Production needs the built files served by a small web server in its own Docker image. Plan 1 leaves this out because the build changes when plan 2 replaces Umi. The served pages must carry the headers WSEC's stories set (`WSEC.D2.AT.J2.A2` frames, `WSEC.D2.AT.J2.A3` Content Security Policy) and ship no source maps (`WSEC.D3.AT.J1.A2`).
+- **One HTTPS address for the app and the API.** Whether the app and the API share an origin is decided in plan 2 (`WSEC.D2.AT.J2.A4`). In production, both sit behind the backend's HTTPS proxy (its `SEC.D7.OP.J2.A1`), so the session cookie and the CSRF token work unchanged.
+- **New versions reach every browser.** After a deploy, a browser that kept the old app open, or cached it, could keep calling a newer backend with an older app. The built files are named by their content and cached for a long time; `index.html` is never cached, so a reload always gets the new version.
+- **A version check at runtime.** The app knows which backend versions it was checked against (the table above) and, when the backend reports a different one, tells people plainly instead of failing in odd ways. This needs the backend to report its version; whether it does yet is not known, and is checked when this item is planned.
+- **Deploying past CI.** An automated path from a green build to a running deployment, and back again (rollback). The frontend and backend are deployed as a pair from the table above, never a frontend with a backend it wasn't checked against.
+- **CI for this repository.** Upstream's GitHub workflows (`.github/workflows/`) still install and run npm on the CI machine; plan 1 leaves them alone. CI should run the same `make` commands a developer runs, in Docker, with every action pinned by its commit (`WSEC.D7.DV.J1.A2`).
+
+## P1: important, depending on who uses the app
+
+- **Accessibility.** The new screens work with a keyboard and a screen reader, with labels and enough contrast, to WCAG 2.2 AA (https://www.w3.org/TR/WCAG22/): checked by an automated tool inside the end-to-end tests (FE), and by a human check.
+- **Languages.** Upstream ships 8 languages (`src/locales/`); the new screens are written in English only. Either their text is translated, or the language menu offers only the languages that are complete.
+- **Browser error reporting.** The operator learns about errors people hit in the browser. It's off until the operator configures it, and listed on the outside-services list (`WSEC.D5.DV.J1.A1`), since an error report can hold personal information.
+- **Supported browsers.** Which browsers and versions are supported, written down, with the build targeting exactly those.
+- **A size budget.** Each page downloads only what it needs (pages load on demand), and a check fails when the downloaded size passes the budget.
+- **A fork's branding in one place.** The name, logo, favicon and page title, which today are ant-design-pro's, set in one place, as the backend's `APP_SERVICE_NAME` does for its name.
+
+## Also worth a look
+
+- **`package.json`'s `version`.** It's upstream's (`CHANGELOG.md` says so) and doesn't follow this repository's versions. Decide whether it should, so the built app can report its own version.
+- **Test-coverage gating.** A new file with no unit (FU) or integration (FI) test fails the checks instead of quietly lowering the coverage, as the backend's roadmap proposes for itself.
+- **Data kept in the browser, from 1.0.0 on.** Until 1.0.0, no code carries data the browser keeps (such as display settings) across an upgrade (AGENTS.md 4.8). From 1.0.0 on, a change to that data's shape needs code to read the old shape.
+- **The chatbot page's outside AI service.** Upstream's chatbot page calls `api.x.ant.design`. Decide whether it's off by default in production; `WSEC.D5.DV.J1.A1` lists it either way.

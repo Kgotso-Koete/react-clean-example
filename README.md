@@ -1,3 +1,42 @@
+# react-clean-example
+
+This fork of https://github.com/ant-design/ant-design-pro is becoming the frontend for https://github.com/Kgotso-Koete/fastapi-clean-example. Its working agreement is `AGENTS.md`, its plans and user stories are in `docs/plans/`, and its releases are in `CHANGELOG.md`. Upstream's README follows below this section, unchanged.
+
+## Production readiness checklist
+
+This mirrors `docs/plans/0-production-readiness-roadmap.md`, which also records which backend version each frontend version was checked against. It's the last set of changes before the app ships, after plans 1 to 7.
+
+**Already done**
+
+- Nothing yet: 0.1.0 is the stories, plan 1 and the working agreement, with no code.
+
+**P0: the floor for any real deployment**
+
+- [ ] A production build served by a small web server in its own Docker image, never the development server
+- [ ] The app and the API served from one HTTPS address in production
+- [ ] New versions reach every browser after a deploy
+- [ ] The app tells people plainly when the backend isn't a version it was checked against
+- [ ] Deploying past CI, with rollback, keeping the frontend and backend in a checked pair
+- [ ] CI for this repository that runs the same `make` commands in Docker
+
+**P1: important, depending on who uses the app**
+
+- [ ] Accessibility of the new screens (WCAG 2.2 AA)
+- [ ] Languages: translate the new screens, or offer only complete languages
+- [ ] Browser error reporting, off until the operator turns it on
+- [ ] A written list of supported browsers, which the build targets
+- [ ] A size budget for what each page downloads
+- [ ] A fork's name, logo and page title set in one place
+
+**Also worth a look**
+
+- [ ] Decide whether `package.json`'s `version` follows this repository's versions
+- [ ] Automatic test-coverage gating
+- [ ] Code to carry browser-kept data across upgrades, from 1.0.0 on
+- [ ] The chatbot page's outside AI service: on or off by default
+
+---
+
 <h1 align="center">Ant Design Pro</h1>
 
 <div align="center">
