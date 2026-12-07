@@ -55,3 +55,9 @@ requestRecord.mock.js
 
 .vitest
 e2e-out
+
+# command output the human maintainer reads (AGENTS.md 1.1)
+logs/
+
+# downloaded reference repositories (AGENTS.md 6.2)
+ai_research/
