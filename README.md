@@ -2,6 +2,118 @@
 
 This fork of https://github.com/ant-design/ant-design-pro is becoming the frontend for https://github.com/Kgotso-Koete/fastapi-clean-example. Its working agreement is `AGENTS.md`, its plans and user stories are in `docs/plans/`, and its releases are in `CHANGELOG.md`. Upstream's README follows below this section, unchanged.
 
+## Running with Docker
+
+Everything runs in Docker through `make`: the app, every check and every test. Your machine needs only Docker, make, git and the pre-commit tool (https://pre-commit.com/#install), never Node or npm. The Docker image pins Node and every dependency; the first build takes a few minutes. See the `Makefile` for every command, each explained.
+
+Start the app in the background, with the fake API, at http://127.0.0.1:8000 (log in with `admin` or `user`, password `ant.design`):
+```shell
+make upd
+```
+
+See whether it's running, follow its logs (Ctrl-C stops following), and stop it:
+```shell
+make ps
+```
+```shell
+make logs
+```
+```shell
+make down
+```
+
+Every linter and every unit test (FU), in about 40 seconds; the pre-commit hook runs it:
+```shell
+make check
+```
+
+Every test: unit and integration (Vitest), then end-to-end (Playwright), in a throwaway stack of its own, in about 5 minutes; your `make upd` app keeps running. The pre-push hook runs it:
+```shell
+make test-docker
+```
+
+One unit or integration test file, in seconds:
+```shell
+make test-file path=src/app.test.tsx
+```
+
+One end-to-end test file, in the throwaway stack, in about a minute:
+```shell
+make test-docker-file path=e2e/login.spec.ts
+```
+
+Check that files are formatted as Biome formats them (changes nothing), then fix them (changes the files):
+```shell
+make format-check path=src/app.tsx
+```
+```shell
+make format path=src/app.tsx
+```
+
+At the end of every end-to-end run, a reporter prints how many end-to-end tests (FE) each user story has, and how many passed, such as `WFND.D4.DV.J4.A1: 29/29 (FE)`, and lists any end-to-end test that names no story.
+
+**VS Code:** "Reopen in Container" (the Dev Containers extension) opens the project inside the app's own container, so TypeScript help works with no Node on your machine; it joins the `make upd` app if it's running, and closing VS Code leaves it running.
+
+## How to Commit
+
+The git hooks (`.pre-commit-config.yaml`) run in Docker through `make`. Install them once, from the repository's root:
+```shell
+pre-commit install
+```
+If it answers `Cowardly refusing to install hooks with core.hooksPath set`, an earlier `npm install` let upstream's husky take over git's hooks. Remove that setting from this repository, then run `pre-commit install` again:
+```shell
+git config --unset-all core.hooksPath
+```
+
+**The hooks:**
+- `code-check` (before each commit): `make check`.
+- `format-check` (before each commit): the staged code files are formatted as Biome formats them; `make format path=...` fixes any it names.
+- basic file checks (before each commit): trailing whitespace, line endings, the last line, merge-conflict markers, private keys, large files, valid JSON and YAML.
+- `no-commit-to-branch` (before each commit): no commit straight on `master`, `main`, `develop` or `dev`.
+- `commitlint` (on the commit message): Conventional Commits, such as `feat(scope): brief description`.
+- `test-docker` (before each push): `make test-docker`.
+
+**On GitHub:** every push and pull request runs `build-and-test` (`.github/workflows/build-and-test.yml`: `make check`, then `make test-docker`). `master`'s ruleset requires it to pass before a pull request can merge, refuses direct pushes, force pushes and deleting `master`, allows squash merges only, and lets no one bypass it.
+
+### Commit Protocol
+
+The backend's (https://github.com/Kgotso-Koete/fastapi-clean-example), with this repository's times.
+
+**1. Create a feature branch**
+```shell
+git checkout -b feature/<short-description>
+```
+
+**2. Stage and commit your changes using Conventional Commits (https://www.conventionalcommits.org/)**
+```shell
+git add .
+git commit -m "feat(scope): brief description (vX.Y.Z)"
+```
+
+Common prefixes: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`
+
+**3. Push the branch**
+The pre-push hook runs every test (`make test-docker`, about 5 minutes) before anything is sent. `-u` links the local branch to its GitHub copy, so `gh pr create` finds it.
+```shell
+git push -u origin feature/<short-description>
+```
+
+**4. Create a Pull Request**
+```shell
+gh pr create --title "feat(scope): brief description" --body "Detailed explanation of changes."
+```
+
+**5. Wait for the CI checks to pass**
+Watch the PR's GitHub Actions checks until they finish; `build-and-test` (about 15 to 20 minutes) must pass, or GitHub refuses the merge. Upstream's own checks run too, but aren't required. The PR number is the number at the end of the URL `gh pr create` prints.
+```shell
+gh pr checks <PR number> --watch
+```
+
+**6. Merge and delete the branch**
+```shell
+gh pr merge --squash --delete-branch
+```
+
 ## Production readiness checklist
 
 This mirrors `docs/plans/0-production-readiness-roadmap.md`, which also records which backend version each frontend version was checked against. It's the last set of changes before the app ships, after plans 1 to 7.

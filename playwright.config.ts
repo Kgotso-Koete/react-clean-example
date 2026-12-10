@@ -3,7 +3,10 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   outputDir: './e2e-out/test-results',
-  reporter: [['html', { outputFolder: 'e2e-out/playwright-report' }]],
+  reporter: [
+    ['html', { outputFolder: 'e2e-out/playwright-report' }],
+    ['./e2e/reporters/story-counts.ts'],
+  ],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

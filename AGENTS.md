@@ -418,6 +418,7 @@ The human maintainer usually works with AI agents in a terminal, where markdown 
 
 - **Write plain, absolute URLs** (`https://github.com/owner/repo`), never markdown `[label](url)` links. The terminal hides the URL behind the label, so the human maintainer can't click or verify it.
 - **Avoid wide markdown tables.** Tables with many columns render unreadably in the terminal. Present comparisons as a per-item list: a heading line per item, then short "label: value" facts.
+- **Every file a human is asked to open is a clickable link, with its line number** (set by the human maintainer on 2026-12-10). In chat, as `path:line`; in a document such as a plan's human checks, as a relative Markdown link with a line anchor, such as `[src/app.tsx, line 32](../../src/app.tsx#L32)`, which opens at that line in VS Code and on GitHub. This is the one place a Markdown link is right: it points at a file in this repository, not a URL to verify. The human maintainer's words: "human clickable links please".
 - **Explain simply** (set by the human maintainer on 2026-11-15). Say in plain words what a tool or step does before using its jargon, keep explanations short, and prefer one concrete example over a general description. Break an idea into a handful of parts, a level or two deep, as `HUMANS.md` asks.
 
 ---

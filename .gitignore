@@ -61,3 +61,8 @@ logs/
 
 # downloaded reference repositories (AGENTS.md 6.2)
 ai_research/
+
+# the Docker stack's generated settings and the developer's own secrets
+# (docs/plans/1-docker-safety-net.md)
+.env
+.secrets
