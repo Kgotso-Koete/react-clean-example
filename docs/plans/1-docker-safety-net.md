@@ -1,6 +1,6 @@
 # Plan 1: Docker-first, and a safety net before Umi is replaced
 
-**Status:** in progress (started 2026-12-08). Steps 0 to 9 built; the human checks to come (check 6 during plan 1's own pull request).
+**Status:** in progress (started 2026-12-08). Steps 0 to 9 built; human checks 1 to 3 passed, 4 run by the commit, 5 not run; committed as `eed1ead0` on `feature/docker-safety-net`, pull request open. `build-and-test` failed on GitHub on 2026-12-10 (a fresh clone has no `src/.umi/`); the fix (`max setup` in `make check`) passed `make check` and `make test-docker` on a clean copy on 2026-12-11, and goes on the same branch (Step 9).
 
 ## Goal
 
@@ -278,6 +278,13 @@ Added on 2026-12-10, at the human maintainer's call: `master`'s protection has t
 - **Files:** `.github/workflows/build-and-test.yml`, new, beside upstream's workflows, which stay unchanged (AGENTS.md 3.1) and still run, but aren't required. It mirrors the backend's `ci.yaml`: on every push and pull request, one job named `build-and-test` on `ubuntu-latest`: `actions/checkout@v6` (the backend's version), then `make check`, then `make test-docker`. One line more than the backend's: `permissions: contents: read`, so the job's token can read the code and nothing else ("all of those that are not specified are set to `none`", https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax; WSEC.D7.DV.J1.A2's least permissions).
 - **Uncertain, proved by the first pull request:** that the image fits on GitHub's runner. A public repository's Ubuntu runner has 4 CPUs, 16 GB of RAM and 14 GB of SSD (https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories), and the image is about 6.7 GB; how much of the 14 GB the runner's own software already uses isn't stated. The Makefile already copes with the runner's user id (1001), from the decision of 2026-12-08.
 - **Results so far (2026-12-10):** `python3 -I -c "import yaml; ..."` parsed the workflow: `on: ['push', 'pull_request']`, `permissions: {'contents': 'read'}`, job `build-and-test` on `ubuntu-latest` with `actions/checkout@v6`, `make check`, `make test-docker`. It can't run before it's pushed: plan 1's own pull request is its first run, and its result is human check 6.
+- **First run on GitHub (2026-12-10), RED:** plan 1's commit (`eed1ead0`, branch `feature/docker-safety-net`, every pre-commit hook and the pre-push `make test-docker` passed locally) failed `build-and-test` on both the push and the pull request, after about 2.5 minutes. Upstream's checks passed, except `surge-preview`, which needs a deploy secret this fork doesn't have and isn't required.
+- **Cause:** `make check`'s `tsc --noEmit` needs Umi's generated types in `src/.umi/` (what `@umijs/max` exports, such as `history`). A fresh clone, like GitHub's runner, has no `src/.umi/`: upstream makes it in `npm install`'s `prepare` step (`max setup`), which the image skips (`--ignore-scripts`), and the developer's folder always had it from running the app. Reproduced on a copy of the project without its generated folders (`rsync` excluding `node_modules`, `src/.umi`, `dist`, `.turbopack`, `e2e-out`, `logs`, `.env`, `.git`): `make check` exited 2, with 78 `error TS` lines, starting `src/app.tsx(5,10): error TS2305: Module '"@umijs/max"' has no exported member 'history'.` The unit tests don't need `src/.umi/`, so `make test-docker` never showed it.
+- **Fix:** `make check` runs `max setup` (upstream's own command) before `tsc`; it writes only into `src/.umi/`, which git ignores.
+- **GREEN, locally:** on the same clean copy, `make check` exited 0 (`==> max setup`, then `tsc --noEmit` clean, `Tests 54 passed (54)`), and `src/.umi/` then held `exports.ts`; in the developer's folder, `make check` also exited 0. A full `make test-docker` on the clean copy was started that day, but its result was lost when the session ended.
+- **GREEN on a fresh clean copy (2026-12-11):** the same `rsync` copy, then `PROJECT_NAME=rce-freshclone make check` and `PROJECT_NAME=rce-freshclone make test-docker`, both exited 0, 301 s in all (logs `logs/plan1-freshclone-check.log` and `logs/plan1-freshclone-test-docker.log`, not committed): `==> max setup (Umi's generated types, for tsc)`, `tsc --noEmit` clean, `Tests 54 passed (54)`; then `Test Files 9 passed (9)`, `Tests 54 passed (54)`, `Running 38 tests using 1 worker`, `38 passed (3.9m)`, `WFND.D4.DV.J4.A1: 29/29 (FE)`, `WFND.D4.DV.J4.A2: 6/6 (FE)`, `WFND.D4.DV.J4.A3: 2/2 (FE)`, `Untagged end-to-end tests (FE): 2`. No container of the clean copy's projects was left.
+- **Cause confirmed from GitHub's own log (2026-12-11):** `gh run view --log` and `--log-failed` printed nothing for run `48585153248`, so the job's log was fetched directly with `gh api repos/Kgotso-Koete/react-clean-example/actions/jobs/149289438703/logs > logs/plan1-ci-job.log` (not committed). GitHub built the image in about 2 minutes (`Image react-clean-example-app Built`), then `make check`'s `tsc --noEmit` failed with 78 `error TS` lines, starting `src/app.tsx(4,15): error TS2305: Module '"@umijs/max"' has no exported member 'RequestConfig'.`, then `make: *** [Makefile:96: check] Error 1`: the same 78 errors as on the clean copy. `make test-docker` hasn't yet run on GitHub's runner.
+- **Next:** commit the fix on `feature/docker-safety-net` and push it, which re-runs `build-and-test` on the open pull request; watch it (human check 6); merge once it passes.
 
 ## File summary
 
@@ -425,7 +432,7 @@ Leave the app running for check 2.
    make check; echo "exit code: $?"
    ```
 
-   Expect, in about 40 s: the headers `==> biome lint`, `==> tsc --noEmit`, `==> antd lint ./src`, `==> vitest run (unit tests)`; `Found 2 warnings.` (upstream's two `useMathMinMax`); `Scanned 238 files. Found 47 issues` (upstream's antd warnings); `Test Files  9 passed (9)` and `Tests  54 passed (54)`; `exit code: 0`.
+   Expect, in about 40 s: the headers `==> biome lint`, `==> max setup (Umi's generated types, for tsc)`, `==> tsc --noEmit`, `==> antd lint ./src`, `==> vitest run (unit tests)`; `Found 2 warnings.` (upstream's two `useMathMinMax`); `Scanned 238 files. Found 47 issues` (upstream's antd warnings); `Test Files  9 passed (9)` and `Tests  54 passed (54)`; `exit code: 0`.
 
 2. One unit test file.
 
@@ -541,6 +548,8 @@ Leave the app running for check 2.
 
    Expect, after about 15 to 20 minutes the first time (GitHub's runner builds the image from nothing): `build-and-test` with `pass`. Upstream's own checks (`lint`, `tsc`, `build` and others) also show; they aren't required, so their result doesn't decide the merge.
 
+Then carry on with the Commit Protocol's step 6, the merge.
+
 **Results (2026-12-10, run by the human maintainer):**
 - Setup: `uv tool install pre-commit` printed `Installed 1 executable: pre-commit` (pre-commit 4.7.0); `make down` removed the app's container and network.
 - Check 1: the app started with `make upd`, and `admin` logged in to it.
@@ -549,7 +558,5 @@ Leave the app running for check 2.
 - Check 4: `pre-commit install` first refused (`core.hooksPath` set by husky); step 1 was added for it. The hooks' real run is plan 1's own commit and push.
 - Check 5: not run; the end-to-end tests (FE) pin the same pages.
 - Check 6: during plan 1's pull request.
-
-Then carry on with the Commit Protocol's step 6, the merge.
 
 Human checks end here.

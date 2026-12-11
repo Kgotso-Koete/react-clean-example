@@ -86,7 +86,15 @@ logs:
 # (bash -e), with that tool's own output:
 #   1. biome lint: Biome's linter in its read-only form, which never rewrites a
 #      file (`npm run biome` would: it runs `biome check --write`)
-#   2. tsc --noEmit: the TypeScript type check, writing nothing
+#   2. max setup, then tsc --noEmit: the TypeScript type check, writing
+#      nothing itself. Umi's types (what `@umijs/max` exports, such as
+#      `history`) live in the generated src/.umi/, which a fresh clone doesn't
+#      have; upstream makes it in `npm install`'s prepare step (`max setup`),
+#      which the image skips (--ignore-scripts, see the Dockerfile). So
+#      `max setup` makes it first; it writes only into src/.umi/, which git
+#      ignores. Without it, tsc fails on a fresh clone (78 errors on a clean
+#      copy), which is why GitHub's build-and-test failed
+#      (docs/plans/1-docker-safety-net.md, Step 9).
 #   3. antd lint ./src: antd's own checks (deprecated or problematic usage)
 #   4. vitest run: the unit tests. Until plan 3 separates unit from
 #      integration tests, upstream's Vitest tests count as unit tests, since
@@ -95,6 +103,7 @@ logs:
 check: docker-env
 	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app bash -euc '\
 		echo "==> biome lint"; biome lint; \
+		echo "==> max setup (Umi'"'"'s generated types, for tsc)"; max setup; \
 		echo "==> tsc --noEmit"; tsc --noEmit; \
 		echo "==> antd lint ./src"; antd lint ./src; \
 		echo "==> vitest run (unit tests)"; vitest run'
