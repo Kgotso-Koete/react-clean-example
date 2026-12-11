@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 This repository is a fork of https://github.com/ant-design/ant-design-pro, at its commit `c70e0d89`; upstream's own history is in its releases (https://github.com/ant-design/ant-design-pro/releases). Entries here start at the fork. `package.json`'s `version` is upstream's and doesn't track these versions.
 
+## [0.2.0] - 2026-12-10: Docker-first, and a safety net before Umi is replaced
+
+Plan 1 (`docs/plans/1-docker-safety-net.md`, stories `WFND`): the app, every check and every test run in Docker through `make`, with no Node or npm on the machine; git hooks by the pre-commit tool replace husky; and 36 end-to-end tests pin every upstream page, the menu, the redirects and the access rule before plan 2 replaces Umi.
+
+**Backend:** none needed yet, as no screen calls it.
+
+### Added
+
+- **Running with Docker:** `Dockerfile` (Playwright's image `v1.64.1-noble`, pinned, which brings Node 26; the dependencies installed into the image outside the shared project folder, so starting the app copies nothing; the container runs as the developer's own user id, so every file it writes is theirs), `.dockerignore`, `docker-compose.yml` (the app on `127.0.0.1` only; a Compose project name, so VS Code's Dev Container joins the same app), `env.example`, `scripts/makefile/docker_env.sh` and a `Makefile` mirroring the backend's: `upd`, `up`, `down`, `ps`, `logs`, `check`, `test-docker`, `test-file`, `test-docker-file`, `format-check`, `format` and `commitlint`. `make check` generates Umi's types (`max setup`) before its type check, since a fresh clone has none: the image skips upstream's `prepare` step, which made them.
+- **A throwaway test stack:** `docker-compose.test.yml`, its own Compose project with no published port, its own copies of the folders the dev server writes, and `CI` set so the end-to-end tests always start their own app; `make test-docker` removes all of it after every run, and the developer's `make upd` app keeps running throughout. Playwright runs one end-to-end test at a time, because upstream's fake API remembers one login for the whole server.
+- **The safety net:** `e2e/safety-net/`, 36 end-to-end tests: one per page route in `config/routes.ts` (29), the redirects, the Admin menu and its access rule, the logged-out redirect, and the internet blocked (each test fails only if its page then doesn't work; the chatbot's AI service is answered by a fake). Each test names its user story with Playwright's `tag` option.
+- **Story counts:** `e2e/reporters/story-counts.ts` prints, at the end of every end-to-end run, how many end-to-end tests each story has and how many passed, and lists any test that names no story, so the stories files' "Tests passing" column is copied, never typed.
+- **Git hooks by the pre-commit tool:** `.pre-commit-config.yaml`, as in the backend: `make check` and a read-only format check of the staged code files before each commit, commitlint on the message, `make test-docker` before each push, and the backend's basic file checks, `no-commit-to-branch` included.
+- **GitHub checks every pull request:** `.github/workflows/build-and-test.yml` runs `make check` and `make test-docker` on every push and pull request, in a job named `build-and-test`, as the backend's is, with read-only permissions. `master`'s ruleset, imported from the backend's in GitHub's settings, requires it to pass before merging, refuses direct pushes, force pushes and deleting `master`, allows squash merges only, and lets no one bypass it. Upstream's workflows are unchanged and still run, but aren't required.
+- **VS Code Dev Container:** `.devcontainer/devcontainer.json`, joining the running app's container, with Biome's extension.
+- **`README.md`:** "Running with Docker" and "How to Commit", with the backend's Commit Protocol, above upstream's text.
+
+### Changed
+
+- **`config/config.ts`** (an upstream touch): `utoopack.devServer.lazyDynamicImports` is now `false`. With it on, a cold bundler cache sent the page into an endless reload loop after login (73 to 90 reloads in 90 s, the dashboard never showing); off, the dashboard showed in under 10 s every time.
+- **`package.json`** (an upstream touch): `prepare` no longer runs `npx husky`, so installing dependencies never takes over git's hooks; `.husky/`, husky and lint-staged stay in place, no longer called.
+- **`playwright.config.ts`** (an upstream touch): the story-count reporter added next to the HTML report.
+- **`biome.json`** (an upstream touch): `e2e-out/` (Playwright's reports) and `logs/` (command output) are skipped, so `make check` doesn't fail on a test report's bundled JavaScript after a test run; upstream's own `npm run lint` had the same problem.
+- **`.gitignore`:** ignores `.env` and `.secrets`.
+
 ## [0.1.0] - 2026-12-07: The working agreement, plan 1 and the frontend's user stories
 
 No code changes: the rules, the stories and the first plan, committed before any code as `AGENTS.md` 1.4 requires.

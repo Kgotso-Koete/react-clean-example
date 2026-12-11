@@ -1,0 +1,34 @@
+// VS Code's "Reopen in Container" for this project (plan 1, Step 6,
+// WFND.D3.DV.J3.A1): VS Code runs its TypeScript tools inside the app's own
+// Docker container, where Node and the dependencies are, so nothing is
+// installed on the machine. The make commands still run from a terminal on the
+// machine, outside the container.
+//
+// Reference: https://containers.dev/implementors/json_reference/#compose-specific
+// and https://code.visualstudio.com/docs/devcontainers/create-dev-container#_use-docker-compose
+{
+  "name": "react-clean-example",
+
+  // The same Compose file `make upd` uses, so VS Code joins the app's
+  // container: the project's name comes from its top-level `name:` (see
+  // docker-compose.yml), the one the Makefile uses. If `make upd`'s app is
+  // already running, VS Code attaches to it; if not, it starts it.
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "app",
+
+  // Where the project folder is inside the container (docker-compose.yml's
+  // `.:/workspace/app`). The dependencies sit one folder up, at
+  // /workspace/node_modules, where TypeScript finds them by walking up.
+  "workspaceFolder": "/workspace/app",
+
+  // Closing VS Code leaves the app running, so it never stops `make upd`'s app
+  // under the developer; `make down` stops it.
+  "shutdownAction": "none",
+
+  "customizations": {
+    "vscode": {
+      // Biome, the project's linter and formatter (biome.json).
+      "extensions": ["biomejs.biome"]
+    }
+  }
+}

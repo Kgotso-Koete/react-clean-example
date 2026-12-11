@@ -1,0 +1,49 @@
+# The development stack: the app alone, run by `make upd` / `make up`
+# (docs/plans/1-docker-safety-net.md, WFND.D1.DV.J1.A1 to A3). Every compose call
+# goes through the Makefile, which names the project (-p), so it never touches
+# another project's containers.
+#
+# Every variable has a ${VAR:-default} fallback (AGENTS.md 5.4). The values come
+# from .env, which `make docker-env` writes from env.example and .secrets.
+
+# The project's name, the same one the Makefile reads from APP_SERVICE_NAME. The
+# Makefile's -p wins over it (the test stack runs under its own name); it's here
+# for VS Code's "Reopen in Container" (.devcontainer/devcontainer.json), which
+# finds the app by project name and, without this line, would name the project
+# after the folder the repository was cloned into: in any other folder it would
+# start a second app beside `make upd`'s instead of joining it. The Dev
+# Containers tool reads this name before falling back to the folder's
+# (getProjectName in https://github.com/devcontainers/cli/blob/main/src/spec-node/dockerCompose.ts).
+name: ${APP_SERVICE_NAME:-react-clean-example}
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      args:
+        # The developer's own ids, so files the app writes into the shared
+        # folder are theirs (see the Dockerfile). Written to .env by
+        # scripts/makefile/docker_env.sh.
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    # Playwright's recommended flags (https://playwright.dev/docs/docker#recommended-docker-configuration):
+    # init reaps the browser's child processes; ipc: host stops Chromium running
+    # out of shared memory. The tests run in this same service.
+    init: true
+    ipc: host
+    volumes:
+      # The project folder, shared: saving a file on the machine reloads the page.
+      # The dependencies are NOT in it: they live in the image, one folder up,
+      # at /workspace/node_modules (see the Dockerfile).
+      - .:/workspace/app
+      # An empty volume over the project's own node_modules, so a node_modules
+      # folder on the developer's machine (installed by another Node) is never
+      # used; Node walks on up to the image's /workspace/node_modules instead.
+      # It's empty, so creating it costs nothing; Umi writes its caches there.
+      - /workspace/app/node_modules
+    ports:
+      # Only on this machine (127.0.0.1), never on the network; APP_PORT in
+      # .env changes the machine's side, the container always listens on 8000.
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    command: ["npm", "start"]
