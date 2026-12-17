@@ -21,6 +21,8 @@ The frontend and the backend are released separately, each with its own version 
 | Frontend | Date | Backend it was checked against |
 |---|---|---|
 | 0.1.0 | 2026-12-07 | None needed: no screen calls the backend yet. The stories were written against backend 0.20.4 and its unmerged plan 17 branch. |
+| 0.2.0 | 2026-12-10 | None needed: no screen calls the backend yet. |
+| 0.2.1 | 2026-12-17 | None needed: no screen calls the backend yet. |
 
 **The rules:**
 - **Every frontend release says which backend it was checked against.** Its `CHANGELOG.md` entry has a **Backend:** line naming the backend version, or "none", and this table copies it in the same change.

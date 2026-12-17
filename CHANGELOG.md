@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 This repository is a fork of https://github.com/ant-design/ant-design-pro, at its commit `c70e0d89`; upstream's own history is in its releases (https://github.com/ant-design/ant-design-pro/releases). Entries here start at the fork. `package.json`'s `version` is upstream's and doesn't track these versions.
 
+## [0.2.1] - 2026-12-17: Plan 1 closed, and upstream's Alibaba-hosted files planned out
+
+No code changes: records left over from plan 1, and one decision.
+
+**Backend:** none needed yet, as no screen calls it.
+
+### Added
+
+- **`docs/plans/user-stories/7-security-user-stories.md`:** threat `WSEC.D5.T12`: every page sends each visitor's IP address to Alibaba's servers for upstream's fonts, logo and pictures, and looks broken when they can't be reached. Decided: plan 2 moves those files into the app itself, since it ports every page anyway; story `WSEC.D5.DV.J1.A1` gains that criterion. Plan 1's line for plan 2 says so, and that the no-internet end-to-end test (FE) then needs another request to watch.
+
+### Fixed
+
+- **`WSEC.D5.DV.J1.A1`:** a criterion said the safety net catches a page that starts calling a new outside service. It blocks the request; a test fails only if the page then stops working.
+- **`docs/plans/1-docker-safety-net.md`:** status "done", with the merge commit.
+- **`docs/plans/0-production-readiness-roadmap.md`:** the version table gains 0.2.0, missed in that release, and 0.2.1.
+- **`CHANGELOG.md` 0.1.0:** the organization roles are `WORG.D5`, not `WORG.D4`.
+- **`AGENTS.md`:** details plan 1 made stale. The commands the AI agent runs are now the `make` targets (1.3, 1.5); the real entrypoint is `make upd` (1.2); the pre-commit hook checks formatting without rewriting files (1.1); the README's Commit Protocol, `CHANGELOG.md`, `docker-compose.yml` and the roadmap exist (1.4, 5.4, 6.3).
+
 ## [0.2.0] - 2026-12-10: Docker-first, and a safety net before Umi is replaced
 
 Plan 1 (`docs/plans/1-docker-safety-net.md`, stories `WFND`): the app, every check and every test run in Docker through `make`, with no Node or npm on the machine; git hooks by the pre-commit tool replace husky; and 36 end-to-end tests pin every upstream page, the menu, the redirects and the access rule before plan 2 replaces Umi.
@@ -46,7 +64,7 @@ No code changes: the rules, the stories and the first plan, committed before any
 - **`HUMANS.md` and `humans.svg`:** copies of the backend's, which are the originals.
 - **`docs/plans/1-docker-safety-net.md`:** plan 1, Docker-first (the app, checks and tests in containers through make, a Dev Container, git hooks by the pre-commit tool) and an end-to-end safety net pinning every upstream page before plan 2 replaces Umi.
 - **`docs/plans/0-production-readiness-roadmap.md`:** the frontend's production-readiness roadmap, the last set of changes before the app ships, after plans 1 to 7. It also records which backend version each frontend version was checked against, and every release's entry here now has a **Backend:** line.
-- **`docs/plans/user-stories/`:** the stories files for plan 1 (`WFND`), the account screens (`WACC`), the admin users screens (`WADM`), the organization screens (`WORG`, adapted from the backend's `ORG`) and security in the browser (`WSEC`, adapted from the backend's `SEC`, with its threat model). The platform and organization roles each get one role model in the app that matches the backend's (`WADM.D4`, `WORG.D4`), kept apart as the backend keeps them, with the attacker's side in `WSEC.D6`. `WSEC` follows every browser-facing part of the backend's `SEC`, domain for domain (its POPIA domain threat for threat, `WSEC.D5`), and adds the frontend's own supply chain (`WSEC.D7`); `WORG` follows `ORG` the same way, with a `WORG.D4` that has no screen because the app never calls the public API. Before this first commit, and as exceptions to "an ID never changes" granted by the human maintainer because none had been committed: two stories first drafted in `WADM`, an admin turning off a lost second factor and the admin record, moved to `WSEC` as `WSEC.D4.US.J4.A1` and `WSEC.D6.US.J1.A1`; and `WSEC`'s and `WORG`'s domains were renumbered to match the backend's. Also a README listing every feature code, the backend's `ORG` and `SEC` linked by URL rather than copied, so there's one source.
+- **`docs/plans/user-stories/`:** the stories files for plan 1 (`WFND`), the account screens (`WACC`), the admin users screens (`WADM`), the organization screens (`WORG`, adapted from the backend's `ORG`) and security in the browser (`WSEC`, adapted from the backend's `SEC`, with its threat model). The platform and organization roles each get one role model in the app that matches the backend's (`WADM.D4`, `WORG.D5`), kept apart as the backend keeps them, with the attacker's side in `WSEC.D6`. `WSEC` follows every browser-facing part of the backend's `SEC`, domain for domain (its POPIA domain threat for threat, `WSEC.D5`), and adds the frontend's own supply chain (`WSEC.D7`); `WORG` follows `ORG` the same way, with a `WORG.D4` that has no screen because the app never calls the public API. Before this first commit, and as exceptions to "an ID never changes" granted by the human maintainer because none had been committed: two stories first drafted in `WADM`, an admin turning off a lost second factor and the admin record, moved to `WSEC` as `WSEC.D4.US.J4.A1` and `WSEC.D6.US.J1.A1`; and `WSEC`'s and `WORG`'s domains were renumbered to match the backend's. Also a README listing every feature code, the backend's `ORG` and `SEC` linked by URL rather than copied, so there's one source.
 
 ### Changed
 

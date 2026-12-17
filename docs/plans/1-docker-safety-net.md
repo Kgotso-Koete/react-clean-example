@@ -1,6 +1,6 @@
 # Plan 1: Docker-first, and a safety net before Umi is replaced
 
-**Status:** in progress (started 2026-12-08). Steps 0 to 9 built; human checks 1 to 3 passed, 4 run by the commit, 5 not run; on `feature/docker-safety-net` (pull request #2): `eed1ead0` (the plan), `e239af53` (`max setup` in `make check`, after `build-and-test` failed on GitHub), `f8c38e46` (upstream's surge.sh preview and macOS build switched off). Human check 6 passed: `build-and-test` passed on GitHub. One commit to go, then the merge (Step 9).
+**Status:** done (2026-12-08 to 2026-12-17). Steps 0 to 9 built; human checks 1 to 4 and 6 passed, 5 not run. Merged into `master` as `7b80c06e` (v0.2.0, pull request #2, squashed from `eed1ead0`, `e239af53`, `f8c38e46` and `04ca0d8c`), with all 18 GitHub checks green.
 
 ## Goal
 
@@ -15,7 +15,7 @@ The stories are in `docs/plans/user-stories/1-docker-safety-net-user-stories.md`
 This repository is a fork of https://github.com/ant-design/ant-design-pro, becoming the frontend for https://github.com/Kgotso-Koete/fastapi-clean-example. The rebuild is split into plans, each committed on its own after its human checks (decided 2026-12-04):
 
 1. Docker-first and the safety net (this plan)
-2. Replace Umi with our own wiring (Vite, React Router, react-intl, our own API client, MSW)
+2. Replace Umi with our own wiring (Vite, React Router, react-intl, our own API client, MSW). It also moves upstream's fonts, logo and pictures from Alibaba's servers into the app itself (`WSEC.D5.T12`, decided 2026-12-17), and gives the no-internet end-to-end test (FE) a request of its own to watch: today it waits for the login page's Alibaba font request ([e2e/safety-net/internet.spec.ts, line 10](../../e2e/safety-net/internet.spec.ts#L10)), which then no longer happens.
 3. Modules and DDD layers (registrable modules, per-module tests, boundary rules, `DISPLAY_DEMO_PAGES`)
 4. Account screens (`WACC`)
 5. Admin users screens (`WADM`)
