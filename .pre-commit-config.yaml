@@ -1,0 +1,90 @@
+# The git hooks (plan 1, Step 7, WFND.D3.DV.J3.A2), run by the pre-commit tool
+# (https://pre-commit.com), as in the backend
+# (https://github.com/Kgotso-Koete/fastapi-clean-example/blob/master/.pre-commit-config.yaml).
+# They replace upstream's husky hooks (.husky/), which need npm on the machine;
+# every check here runs in the app's Docker container through make, so the
+# machine needs only Docker, make, git and the pre-commit tool.
+#
+# One-time setup, from the repository's root, installs all three hooks
+# (default_install_hook_types below):
+#   pre-commit install
+
+# `pre-commit install` installs these three hooks, not only pre-commit
+# (https://pre-commit.com/#top_level-default_install_hook_types).
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+
+# A hook with no `stages` runs before each commit only.
+default_stages: [pre-commit]
+
+repos:
+  - repo: local
+    hooks:
+      # Every linter, every import-contract check and the unit tests (FU), in
+      # Docker (WFND.D2.DV.J2.A1).
+      - id: code-check
+        name: code-check (make check)
+        entry: make check
+        language: system
+        pass_filenames: false
+
+      # The staged code files are formatted as Biome formats them: read-only,
+      # a bad file stops the commit with Biome's diff, and `make format
+      # path=...` fixes it on request (decision of 2026-12-09 in
+      # docs/plans/1-docker-safety-net.md, Step 7). The same files upstream's
+      # lint-staged rewrote (.lintstagedrc): code and styles anywhere, and
+      # Markdown under src/. `bash -c '... "$*"' --` hands the file names to
+      # make as one path= value.
+      - id: format-check
+        name: format-check (make format-check)
+        entry: bash -c 'make format-check path="$*"' --
+        language: system
+        files: \.(js|jsx|ts|tsx|css|less)$|^src/.*\.md$
+        # One container at a time, even when there are many files.
+        require_serial: true
+
+      # The commit message follows Conventional Commits (.commitlintrc.js), as
+      # upstream's husky commit-msg hook checked; git hands over the file it
+      # wrote the message to.
+      - id: commitlint
+        name: commitlint (make commitlint)
+        entry: bash -c 'make commitlint msg="$1"' --
+        language: system
+        stages: [commit-msg]
+
+      # Every unit, integration and end-to-end test, in the throwaway test
+      # stack, before each push (WFND.D2.DV.J2.A2): about 6 minutes.
+      - id: test-docker
+        name: test-docker (make test-docker)
+        entry: make test-docker
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        verbose: true
+
+  # The backend's basic file checks, without its Python-only ones (check-ast,
+  # check-docstring-first, debug-statements, check-toml). The ones that fix
+  # (trailing-whitespace, end-of-file-fixer, mixed-line-ending) change the
+  # staged file and stop the commit, so the change can be looked at and staged
+  # again. https://github.com/pre-commit/pre-commit-hooks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-case-conflict
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-added-large-files
+      # VS Code's devcontainer.json allows comments, which plain JSON doesn't.
+      - id: check-json
+        exclude: ^\.devcontainer/devcontainer\.json$
+      # Compose's !reset tag isn't plain YAML.
+      - id: check-yaml
+        exclude: ^docker-compose\.test\.yml$
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+      # No commit straight on a main branch: work happens on a branch and
+      # reaches master through a pull request, as the Commit Protocol says.
+      # Local only: GitHub's branch protection guards master for everyone.
+      - id: no-commit-to-branch
+        args: [--branch, develop, --branch, dev, --branch, master, --branch, main]

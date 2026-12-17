@@ -214,6 +214,10 @@ A hardcoded literal in the consumer's tests alone leaves the environment-variabl
 
 For a large, multi-step plan, the human maintainer prefers one continuous session over splitting the work across several PRs or sessions, because an AI agent loses context between sessions. The discipline inside that push is still strict TDD: one step, one test, a confirmed RED, a confirmed GREEN.
 
+### 2.5 Re-read `HUMANS.md` and `AGENTS.md` before any RED or GREEN code
+
+Before writing any RED or GREEN code, the AI agent re-reads `HUMANS.md` and this document, every time, not only at the start of a session (set by the human maintainer on 2026-12-14). Reading them once at the start isn't enough: an AI agent drifts from them as a session goes on. The re-read is how the AI agent judges whether the code is worth writing at all: code is a liability (4.6), and this repository is built to be maintained by one developer, not a large team, so every line has to earn its place for that one person. The human maintainer's words: "This will help you guage if code is worth writing. You don't seem to remember this even after reading these documents when a session is started or resumed. You need a constant reminder that code is a liability and that this repo is designed to be maintainted by solo developer not a large team."
+
 ---
 
 ## 3. Changing existing code
@@ -418,6 +422,7 @@ The human maintainer usually works with AI agents in a terminal, where markdown 
 
 - **Write plain, absolute URLs** (`https://github.com/owner/repo`), never markdown `[label](url)` links. The terminal hides the URL behind the label, so the human maintainer can't click or verify it.
 - **Avoid wide markdown tables.** Tables with many columns render unreadably in the terminal. Present comparisons as a per-item list: a heading line per item, then short "label: value" facts.
+- **Every file a human is asked to open is a clickable link, with its line number** (set by the human maintainer on 2026-12-10). In chat, as `path:line`; in a document such as a plan's human checks, as a relative Markdown link with a line anchor, such as `[src/app.tsx, line 32](../../src/app.tsx#L32)`, which opens at that line in VS Code and on GitHub. This is the one place a Markdown link is right: it points at a file in this repository, not a URL to verify. The human maintainer's words: "human clickable links please".
 - **Explain simply** (set by the human maintainer on 2026-11-15). Say in plain words what a tool or step does before using its jargon, keep explanations short, and prefer one concrete example over a general description. Break an idea into a handful of parts, a level or two deep, as `HUMANS.md` asks.
 
 ---

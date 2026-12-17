@@ -1,0 +1,12 @@
+# Allow-list, like the backend's: send Docker nothing but what the Dockerfile
+# copies. The source code reaches the container through the shared project
+# folder (docker-compose.yml), never through the image, so it stays out of here
+# and a code change never rebuilds the dependencies.
+
+# Ignore everything
+**
+
+# Except
+!package.json
+!package-lock.json
+!.npmrc

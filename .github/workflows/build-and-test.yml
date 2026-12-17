@@ -1,0 +1,36 @@
+# Every check and every test, on GitHub, for every push and pull request
+# (plan 1, Step 9, WFND.D3.DV.J3.A3). `master`'s ruleset requires this job,
+# named `build-and-test` as in the backend
+# (https://github.com/Kgotso-Koete/fastapi-clean-example/blob/master/.github/workflows/ci.yaml),
+# to pass before a pull request can merge, so a change whose tests fail never
+# reaches `master`, even if a git hook was skipped on someone's machine.
+#
+# It runs the same make commands as the hooks, in Docker, so GitHub's runner
+# needs nothing but Docker and make, which its Ubuntu image has. Upstream's
+# workflows (ci.yml, e2e.yml and the others) still run beside it, unchanged;
+# `master` doesn't wait for them.
+name: build-and-test
+
+on: [push, pull_request]
+
+# The job only reads the code: naming one permission sets every other to none
+# ("all of those that are not specified are set to `none`",
+# https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # Every linter and every unit test (FU), building the image first.
+      - name: Check code
+        run: make check
+
+      # Every unit, integration and end-to-end test, in the throwaway stack.
+      - name: Test with Docker
+        run: make test-docker

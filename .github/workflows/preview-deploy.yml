@@ -1,10 +1,17 @@
 name: Preview Deploy
 
+# Switched off in react-clean-example (docs/plans/1-docker-safety-net.md,
+# Step 9): this job uploads each pull request's build to upstream's surge.sh
+# account, with upstream's SURGE_TOKEN secret, which a fork doesn't have, so it
+# failed on every pull request. Upstream's trigger is kept below, commented
+# out; workflow_dispatch keeps the file valid and lets it be run by hand from
+# GitHub's Actions page. A fork with its own surge.sh key can restore it.
 on:
-  workflow_run:
-    workflows: ['Preview Build']
-    types:
-      - completed
+  workflow_dispatch:
+#  workflow_run:
+#    workflows: ['Preview Build']
+#    types:
+#      - completed
 
 permissions:
   contents: read

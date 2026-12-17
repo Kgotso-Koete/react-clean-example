@@ -225,7 +225,11 @@ export default defineConfig({
     },
     devServer: {
       dynamicHmrChunkLists: true,
-      lazyDynamicImports: true,
+      // Changed from upstream's `true` (react-clean-example, plan 1): with lazy
+      // dynamic imports, a cold cache sent the page into an endless reload loop
+      // after login; off, the dashboard showed in under 10 s every time.
+      // Measured in docs/plans/1-docker-safety-net.md, Step 5.
+      lazyDynamicImports: false,
     },
   },
   requestRecord: {},
