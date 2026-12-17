@@ -27,6 +27,8 @@ Plan 1 (`docs/plans/1-docker-safety-net.md`, stories `WFND`): the app, every che
 
 - **`config/config.ts`** (an upstream touch): `utoopack.devServer.lazyDynamicImports` is now `false`. With it on, a cold bundler cache sent the page into an endless reload loop after login (73 to 90 reloads in 90 s, the dashboard never showing); off, the dashboard showed in under 10 s every time.
 - **`package.json`** (an upstream touch): `prepare` no longer runs `npx husky`, so installing dependencies never takes over git's hooks; `.husky/`, husky and lint-staged stay in place, no longer called.
+- **`.github/workflows/preview-deploy.yml`** (an upstream touch): its trigger is commented out and it runs only by hand (`workflow_dispatch`). It uploads each pull request's build to upstream's surge.sh account with upstream's `SURGE_TOKEN` secret, which a fork doesn't have, so it failed on every pull request; no pull request merges with a red check.
+- **`.github/workflows/ci.yml`** (an upstream touch): its build no longer runs on macOS. GitHub often had no free macOS machine for this repository ("The job was not acquired by Runner of type hosted even after multiple attempts"), so the job failed by chance; the app's real checks run in Docker (`build-and-test`), the same on every system.
 - **`playwright.config.ts`** (an upstream touch): the story-count reporter added next to the HTML report.
 - **`biome.json`** (an upstream touch): `e2e-out/` (Playwright's reports) and `logs/` (command output) are skipped, so `make check` doesn't fail on a test report's bundled JavaScript after a test run; upstream's own `npm run lint` had the same problem.
 - **`.gitignore`:** ignores `.env` and `.secrets`.

@@ -33,7 +33,12 @@ jobs:
     strategy:
       matrix:
         node_version: [22]
-        os: [ubuntu-latest, windows-latest, macOS-latest]
+        # macOS-latest removed in react-clean-example (docs/plans/1-docker-safety-net.md,
+        # Step 9): GitHub often has no free macOS machine for this repository
+        # ("The job was not acquired by Runner of type hosted even after multiple
+        # attempts"), so the job failed by chance. The app's real checks run in
+        # Docker (build-and-test), the same on every system.
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Use Node.js ${{ matrix.node_version }}
