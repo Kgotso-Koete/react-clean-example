@@ -65,7 +65,7 @@ The human maintainer runs every terminal command (shell, git, docker, make, npm,
 - **Several commands come as numbered blocks, one per thing being checked** (set by the human maintainer on 2026-11-15). Each block tests one thing (for example the lint and type checks, one test file, or the end-to-end suite), sits between separator lines, and has a title saying what it checks, such as "BLOCK 2: organization invitation tests". Where the test runner offers both, a test block gives a verbose form first (every test by name) and a summary form second (counts only), each labelled, with a note that either one runs the same tests. Each command keeps its own Purpose, Breakdown and expected result.
 - **Readable beats short** (set by the human maintainer on 2026-11-15). Write each command on its own line rather than folding several into a shell loop. The human maintainer copies and pastes either way, so readability is what matters.
 - **A command that saves its output to a file writes it into the project's `logs/` folder,** never into the AI agent's own temporary or scratch space, so the human maintainer can open and examine it too. `.gitignore` ignores `logs/`, so nothing in it is ever committed. The human maintainer's words (2026-10-29): "These kinds of commands should rather write to the logs folder in this project because I should be able to examine them myself."
-- **Every command's explanation says whether it changes files, and that is checked against the project's own configuration first.** A tool's defaults are not enough: this codebase's `package.json` makes `npm run biome` run `biome check --write`, and `lint-staged` (run by the pre-commit hook in `.husky/pre-commit`) runs the same, so both rewrite files. A command meant only to report runs in its read-only form (`npx biome check`, `npx biome lint`), and is only called read-only once the configuration has been read. On 2026-10-29, in the backend, the AI agent described a plain `ruff check` as changing nothing, and it rewrote two import blocks outside the step the human maintainer had approved; the human maintainer asked for this rule to be recorded.
+- **Every command's explanation says whether it changes files, and that is checked against the project's own configuration first.** A tool's defaults are not enough: this codebase's `package.json` makes `npm run biome` run `biome check --write`, and `make format` runs the same, so both rewrite files; the pre-commit hook runs the read-only `make format-check` instead (plan 1 replaced husky's `lint-staged`, which rewrote them). A command meant only to report runs in its read-only form (`make format-check`, `biome lint`), and is only called read-only once the configuration has been read. On 2026-10-29, in the backend, the AI agent described a plain `ruff check` as changing nothing, and it rewrote two import blocks outside the step the human maintainer had approved; the human maintainer asked for this rule to be recorded.
 - **No next RED or GREEN while commands are outstanding.** The AI agent waits until the output of every command it asked for (tests above all) has been shared before proposing the next edit, so nothing is edited on top of an unverified step.
 - **Never ask for an edit and for commands in the same message.** While an edit is waiting for approval, the message asks only for that approval. The human maintainer's words: "You asked me to make edits and you asked me to run commands in the same message. Which is it?"
 - **Once the edits are approved and made, their verification commands follow straight away, in that same message.** The human maintainer approves each edit by reviewing its diff as it appears; right after the last edit, the AI agent gives the full command list to verify them. It never ends a message by saying the commands will come in a later one. The human maintainer's words (2026-10-28): "Please just send verification commands straight after I approve edits via my diff reviews. Don't wait by saying 'command X will come in my next message', and then I sit there waiting for your message that never comes."
@@ -75,28 +75,28 @@ The human maintainer runs every terminal command (shell, git, docker, make, npm,
 
 ### 1.2 Use the real entrypoint for verification
 
-When giving manual verification steps, use the real top-level command a user or a deployment would run (a Makefile target, a documented script), not a hand-built sequence of its internal sub-steps. Example: `npm start`, not `max dev` with its environment variables set by hand, because `npm start` already sets `UMI_ENV=dev`. Once plan 1 adds this repository's Makefile and Docker commands, those become the real entrypoints. Verification should exercise the whole real workflow, not an approximation that happens to reach the same state.
+When giving manual verification steps, use the real top-level command a user or a deployment would run (a Makefile target, a documented script), not a hand-built sequence of its internal sub-steps. Example: `npm start`, not `max dev` with its environment variables set by hand, because `npm start` already sets `UMI_ENV=dev`. Since plan 1, this repository's Makefile and Docker commands are the real entrypoints, such as `make upd` to start the app. Verification should exercise the whole real workflow, not an approximation that happens to reach the same state.
 
 ### 1.3 The verification ladder
 
-- **RED step:** run the single test file, `npx vitest run <path>`. A RED has to be seen as a running test failure. The lint and type checks (`npm run lint`) run no tests, so they can't show a RED.
-- **The commands that run tests today.** Each has one job:
-  - `npx vitest run <path>`: one unit or integration test file, such as a RED or GREEN. Vitest runs it in a real, headless Chromium browser through Playwright (`vitest.config.ts`).
-  - `npm run test`: every Vitest test.
-  - `npm run e2e`: every Playwright end-to-end test in `e2e/`, against the running app (`playwright.config.ts`).
-  - Running these in Docker, with no Node or npm on the computer, and one command that runs every check, are set by plan 1; narrowing a run to one module (the backend's `unit=<name>`) is set by plan 3. Until then, these commands need Node 22 or newer on the computer.
+- **RED step:** run the single test file, `make test-file path=<path>`. A RED has to be seen as a running test failure. The lint and type checks (Biome and tsc) run no tests, so they can't show a RED.
+- **The commands that run tests today,** all in Docker, with no Node or npm on the computer (plan 1). Each has one job:
+  - `make test-file path=<path>`: one unit or integration test file, in seconds, such as a RED or GREEN. Vitest runs it in a real, headless Chromium browser through Playwright (`vitest.config.ts`).
+  - `make check`: every linter (Biome, tsc, `antd lint ./src`) and every Vitest test, in about 40 seconds.
+  - `make test-docker-file path=<path>`: one end-to-end test file, in a throwaway stack that starts its own app.
+  - `make test-docker`: every test, Vitest then Playwright's end-to-end tests in `e2e/`, in that throwaway stack, in about 5 minutes.
+  - Narrowing a run to one module (the backend's `unit=<name>`) is set by plan 3.
 
   The AI agent's GREEN and end-of-step commands are always the full ones: a module's own tests can't show what its change breaks in another module.
 
   **The problem this prevents:** `playwright.config.ts` starts the app with `npm start` for the end-to-end tests, but outside CI it reuses any app already answering on port 8000 (`reuseExistingServer`). The tempting shortcut is to leave a hand-started dev server running and let the tests use it. But then the tests run against whatever that server holds (a different mode, stale fake data, data the human maintainer created by hand), and their result says nothing reliable about the code.
 
   **The rule:**
-  - end-to-end tests run through the command that starts their own app (`npm run e2e` today, plan 1's Docker command later);
-  - nothing is started by hand so that tests can reach it;
-  - before `npm run e2e`, no other app is running on port 8000.
-- **GREEN step:** run `npm run lint` (Biome and tsc), `npx antd lint ./src` (antd's own checks) and `npm run test`, not just the one test file. Together they catch a GREEN whose test passes but that breaks a type, formatting, an antd rule or another test.
-- **Anything that changes what the running app does (routes, module registration, the API client, login):** run the GREEN commands, then `npm run e2e`, and only then do manual checks in the browser. Don't skip the end-to-end tier.
-- **How often the full end-to-end run happens** is set by plan 1, once its run time is known. Until then, `npm run e2e` runs at the end of each plan step, before its human checks, and before every commit.
+  - end-to-end tests run through the commands that start their own app (`make test-docker`, `make test-docker-file`), whose throwaway stack sets `CI`, so Playwright never reuses another app;
+  - nothing is started by hand so that tests can reach it.
+- **GREEN step:** run `make check` (Biome, tsc, antd's own checks and every Vitest test), not just the one test file. Together they catch a GREEN whose test passes but that breaks a type, formatting, an antd rule or another test.
+- **Anything that changes what the running app does (routes, module registration, the API client, login):** run the GREEN commands, then `make test-docker`, and only then do manual checks in the browser. Don't skip the end-to-end tier.
+- **How often the full end-to-end run happens:** `make test-docker` (about 5 minutes) runs at the end of each plan step, before its human checks, and before every commit; the pre-push hook also runs it before every push.
 - **The final and ultimate check: simple, human-driven, common-sense verification.** Automated tests prove what they were written to prove. The last rung is a small list of manual checks the human maintainer can do and see for themselves, without complex container workflows or reading test output:
   - using the page in the browser
   - a request from Postman or an AI-assisted `curl` command
@@ -134,14 +134,14 @@ When giving manual verification steps, use the real top-level command a user or 
 
 ### 1.4 Git follows the README exactly
 
-When committing, pushing or opening a PR, give the human maintainer the README's documented Commit Protocol as written (branch, `git add`/`git commit`, `gh pr create`, `gh pr merge --squash --delete-branch`). Don't add extra steps, elaborate heredoc bodies or inferred prerequisites. If a genuinely necessary step is missing, mention it briefly and mark it as an addition. This repository's `README.md` is still upstream's and has no Commit Protocol yet; until plan 1 adds one, the AI agent uses the Commit Protocol in https://github.com/Kgotso-Koete/fastapi-clean-example's README and marks anything it adapts as an addition.
+When committing, pushing or opening a PR, give the human maintainer the README's documented Commit Protocol as written (branch, `git add`/`git commit`, `gh pr create`, `gh pr merge --squash --delete-branch`). Don't add extra steps, elaborate heredoc bodies or inferred prerequisites. If a genuinely necessary step is missing, mention it briefly and mark it as an addition. This repository's Commit Protocol is in `README.md`'s "How to Commit" (added by plan 1).
 
 **A commit closes a whole plan** (ideally, and unless the human maintainer says otherwise), after its human checks pass, never a single TDD step. The human maintainer's words: "Human checks are what make a commit legitimate."
 
 **The user stories and the plan are committed before the first RED** (set by the human maintainer on 2026-11-18). A feature's stories file and its plan land in a commit of their own, with its release bookkeeping, before any RED/GREEN code is written. That commit has no code and no human checks; it's the one exception to "a commit closes a whole plan". Every later commit that brings code also updates the plan wherever the code taught us something (a design that changed, a step that split, a decision revisited), so git shows the plan changing alongside the code. The human maintainer's words: "RED/GREEN TDD code can be tracked alongside changes to the plan based on what code teaches us."
 
 Every commit includes its release bookkeeping; a commit with only code is incomplete:
-- a `CHANGELOG.md` entry, following the Keep a Changelog format and Semantic Versioning (a new version heading with a date and a short title, then `Added`/`Changed`/`Fixed` sections describing what changed and why); this repository has no `CHANGELOG.md` yet, so the first commit that needs one creates it
+- a `CHANGELOG.md` entry, following the Keep a Changelog format and Semantic Versioning (a new version heading with a date and a short title, then `Added`/`Changed`/`Fixed` sections describing what changed and why)
 - the version number in the commit message, as the README protocol shows (`feat(scope): brief description (vX.Y.Z)`)
 - any other release step the README or a plan in `docs/plans/` documents
 
@@ -165,7 +165,7 @@ Whenever the AI agent wants to create, edit or update a file, it asks the human 
 - **Autonomous work starts only when the human maintainer says "start".** Being keen to grant autonomy, or choosing an option, is not the go-ahead. The human maintainer's words (2026-10-17): "I will tell you when to start working autonomously."
   - **Autonomous work keeps the RED/GREEN Test-Driven Development (TDD) cadence** (section 2). Wherever possible the AI agent writes the RED test first and runs it to see it fail, then writes the GREEN code and runs the tests to see it pass, and then verifies with the post-GREEN checks (1.3). It runs as many TDD cycles as the objective the human maintainer set out requires.
   - **A design, architecture or engineering question pauses autonomous work.** The AI agent stops, asks the human maintainer the question, and waits for the answer before resuming.
-  - **What autonomous work runs, and what it still hands over** (set by the human maintainer on 2026-11-15, widened on 2026-11-25). The AI agent runs every test command itself: its RED and GREEN commands (`npx vitest run <path>`, `npm run lint`, `npx antd lint ./src`, `npm run test`) and `npm run e2e` at the end of a step. Dependency installs, the commands that generate files (such as `npm run openapi`), and every `git` and `gh` command are still handed over to the human maintainer. The human maintainer's words (2026-11-25): "Run what ever command you need. Pause and ask me if there any issues, architecture, tactical or strategic programming decisions, or if I need to run migration/git commands (only I run those)".
+  - **What autonomous work runs, and what it still hands over** (set by the human maintainer on 2026-11-15, widened on 2026-11-25). The AI agent runs every test command itself: its RED and GREEN commands (`make test-file path=<path>`, `make check`) and `make test-docker` at the end of a step. Dependency installs, the commands that generate files (such as `npm run openapi`), and every `git` and `gh` command are still handed over to the human maintainer. The human maintainer's words (2026-11-25): "Run what ever command you need. Pause and ask me if there any issues, architecture, tactical or strategic programming decisions, or if I need to run migration/git commands (only I run those)".
 
 ---
 
@@ -349,7 +349,7 @@ An upgrade is always written down with its exact version, never left only in `pa
 
 ### 5.4 Docker Compose variables always have a fallback
 
-Every environment variable interpolated in `docker-compose.yml` (once plan 1 adds one) uses `${VAR:-default}`, never a bare `${VAR}`. The default is the value that was hardcoded there before the variable existed, so a missing or incomplete `.env` degrades gracefully instead of producing a broken configuration.
+Every environment variable interpolated in `docker-compose.yml` uses `${VAR:-default}`, never a bare `${VAR}`. The default is the value that was hardcoded there before the variable existed, so a missing or incomplete `.env` degrades gracefully instead of producing a broken configuration.
 
 ### 5.5 Fix the content, not the linter config
 
@@ -408,7 +408,7 @@ When an external repository inspired a design decision, write it into the plan d
 
 ### 6.3 Keep the README checklist in sync with the roadmap
 
-This repository's roadmap is `docs/plans/0-production-readiness-roadmap.md` (added 2026-12-07): the last set of changes before the app ships, after plans 1 to 7. It also records which backend version each frontend version was checked against. The backend's own roadmap is its `docs/plans/0-production-readiness-roadmap.md`. Upstream's `docs/roadmap/` is ant-design-pro's own release planning, not this repository's roadmap. If this repository gets a roadmap, its README checklist mirrors it: when an item is added to the roadmap, the matching line is added to the README checklist in the same change.
+This repository's roadmap is `docs/plans/0-production-readiness-roadmap.md` (added 2026-12-07): the last set of changes before the app ships, after plans 1 to 7. It also records which backend version each frontend version was checked against. The backend's own roadmap is its `docs/plans/0-production-readiness-roadmap.md`. Upstream's `docs/roadmap/` is ant-design-pro's own release planning, not this repository's roadmap. Its README checklist mirrors it: when an item is added to the roadmap, the matching line is added to the README checklist in the same change.
 
 ### 6.5 Never leak the private downstream fork
 
