@@ -104,7 +104,7 @@ gh pr create --title "feat(scope): brief description" --body "Detailed explanati
 ```
 
 **5. Wait for the CI checks to pass**
-Watch the PR's GitHub Actions checks until they finish; `build-and-test` (about 15 to 20 minutes) must pass, or GitHub refuses the merge. Upstream's own checks run too, but aren't required. The PR number is the number at the end of the URL `gh pr create` prints.
+Watch the PR's GitHub Actions checks until they finish; `build-and-test` (about 7 minutes) must pass, or GitHub refuses the merge. Upstream's own checks run too; they aren't required, but nothing merges while any check is red. The PR number is the number at the end of the URL `gh pr create` prints.
 ```shell
 gh pr checks <PR number> --watch
 ```

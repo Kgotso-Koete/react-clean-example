@@ -32,6 +32,7 @@ Plan 1 (`docs/plans/1-docker-safety-net.md`, stories `WFND`): the app, every che
 - **`playwright.config.ts`** (an upstream touch): the story-count reporter added next to the HTML report.
 - **`biome.json`** (an upstream touch): `e2e-out/` (Playwright's reports) and `logs/` (command output) are skipped, so `make check` doesn't fail on a test report's bundled JavaScript after a test run; upstream's own `npm run lint` had the same problem.
 - **`.gitignore`:** ignores `.env` and `.secrets`.
+- **`AGENTS.md`:** two new rules. 7: every file a human is asked to open is a clickable link with its line number. 2.5: before any RED or GREEN code, the AI agent re-reads `HUMANS.md` and `AGENTS.md`, because code is a liability and this repository is built for one developer to maintain, and an AI agent drifts from those documents during a session.
 
 ## [0.1.0] - 2026-12-07: The working agreement, plan 1 and the frontend's user stories
 
