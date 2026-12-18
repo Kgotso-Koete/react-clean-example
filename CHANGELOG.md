@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 This repository is a fork of https://github.com/ant-design/ant-design-pro, at its commit `c70e0d89`; upstream's own history is in its releases (https://github.com/ant-design/ant-design-pro/releases). Entries here start at the fork. `package.json`'s `version` is upstream's and doesn't track these versions.
 
+## [0.2.2] - 2026-12-18: Plan 2's decisions and steps, to replace Umi
+
+No code changes: plan 2 and the stories it serves, committed before its first RED (`AGENTS.md` 1.4).
+
+**Backend:** none needed yet, as no screen calls it.
+
+### Added
+
+- **`docs/plans/2-replace-umi.md`:** the plan to replace Umi with our own wiring, so the app looks and behaves the same and nothing of Umi stays. 18 decisions:
+  - **Tools:** Vite; React Router 7, with routes declared in code; react-intl, upgraded from 3.12.1; our own layout over ProLayout; TanStack Query for the logged-in user; an axios `request` with Umi's call shape; openapi-typescript for the API types; MSW as the fake API.
+  - **Approach:** Umi's parts come off one at a time while the app runs on Umi, with the build and router last; the new code lives in `src/platform/`; a flaky test fails the run.
+  - **Behaviour:** the "no access" page shows in the selected language.
+  - **Languages:** English, Afrikaans, isiZulu and Sesotho in a plan 8 that runs straight after.
+  - **Deferred:** analytics and Umi's production-only build features, to the roadmap.
+  - **The API's address:** the app and the API on separate subdomains of the operator's own domain.
+
+  The plan also has its research (four reference repositories, and an inventory of what Umi does here, kept in the git-ignored `ai_research/plan2/`) and steps 0 to 8.
+- **Stories plan 2 serves**, in their own domains (plan 2 is not user-facing):
+  - WFND.D2.DV.J2.A5: a flaky test fails the run.
+  - WFND.D4.DV.J4.A4: the site looks the same after the switch, compared by screenshot.
+  - WADM.D4.US.J4.A2: a page my role can't open says so in my language.
+- **`docs/plans/0-production-readiness-roadmap.md` and the README checklist:** an "Analytics" item, and the production-build item now owns Umi's `exportStatic` and `manifest`.
+
+### Changed
+
+- **WSEC.D2.AT.J2.A4 and the roadmap:** the app reaches the API at a separate subdomain of the operator's own domain (such as `app.example.com` and `api.example.com`), never two default platform addresses such as `vercel.app` and `herokuapp.com`, which browsers treat as different sites. The roadmap's "one HTTPS address" item became "subdomains of one domain, over HTTPS".
+- **`docs/plans/1-docker-safety-net.md`:** its list of plans gains plan 8, the South African languages, which runs straight after plan 2.
+- **`biome.json` and `tsconfig.json`** (upstream touches): Biome and `tsc` skip `ai_research/`, the git-ignored folder where reference repositories are downloaded for research (AGENTS.md 6.2). With plan 2's four repositories in it, `make check` linted their code and failed with 3,486 errors that weren't ours; `biome.json` already skipped `e2e-out/` and `logs/` for the same reason.
+
 ## [0.2.1] - 2026-12-17: Plan 1 closed, and upstream's Alibaba-hosted files planned out
 
 No code changes: records left over from plan 1, and one decision.

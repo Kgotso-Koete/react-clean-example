@@ -23,6 +23,7 @@ The frontend and the backend are released separately, each with its own version 
 | 0.1.0 | 2026-12-07 | None needed: no screen calls the backend yet. The stories were written against backend 0.20.4 and its unmerged plan 17 branch. |
 | 0.2.0 | 2026-12-10 | None needed: no screen calls the backend yet. |
 | 0.2.1 | 2026-12-17 | None needed: no screen calls the backend yet. |
+| 0.2.2 | 2026-12-18 | None needed: no screen calls the backend yet. |
 
 **The rules:**
 - **Every frontend release says which backend it was checked against.** Its `CHANGELOG.md` entry has a **Backend:** line naming the backend version, or "none", and this table copies it in the same change.
@@ -44,7 +45,7 @@ The frontend and the backend are released separately, each with its own version 
 **P0: the floor for any real deployment**
 
 - [ ] A production build served by a small web server in its own Docker image, never the development server
-- [ ] The app and the API served from one HTTPS address in production
+- [ ] The app and the API served over HTTPS from subdomains of one domain in production
 - [ ] New versions reach every browser after a deploy
 - [ ] The app tells people plainly when the backend isn't a version it was checked against
 - [ ] Deploying past CI, with rollback, keeping the frontend and backend in a checked pair
@@ -65,13 +66,14 @@ The frontend and the backend are released separately, each with its own version 
 - [ ] Automatic test-coverage gating
 - [ ] Code to carry browser-kept data across upgrades, from 1.0.0 on
 - [ ] The chatbot page's outside AI service: on or off by default
+- [ ] Analytics: whether the app offers them, with the operator's own ID, off until configured
 
 ---
 
 ## P0: the floor for any real deployment
 
-- **A production build, served properly.** Today the app only runs as Umi's development server (`npm start`, plan 1's `make upd`). Production needs the built files served by a small web server in its own Docker image. Plan 1 leaves this out because the build changes when plan 2 replaces Umi. The served pages must carry the headers WSEC's stories set (`WSEC.D2.AT.J2.A2` frames, `WSEC.D2.AT.J2.A3` Content Security Policy) and ship no source maps (`WSEC.D3.AT.J1.A2`).
-- **One HTTPS address for the app and the API.** Whether the app and the API share an origin is decided in plan 2 (`WSEC.D2.AT.J2.A4`). In production, both sit behind the backend's HTTPS proxy (its `SEC.D7.OP.J2.A1`), so the session cookie and the CSRF token work unchanged.
+- **A production build, served properly.** Today the app only runs as Umi's development server (`npm start`, plan 1's `make upd`). Production needs the built files served by a small web server in its own Docker image. Plan 1 leaves this out because the build changes when plan 2 replaces Umi. The served pages must carry the headers WSEC's stories set (`WSEC.D2.AT.J2.A2` frames, `WSEC.D2.AT.J2.A3` Content Security Policy) and ship no source maps (`WSEC.D3.AT.J1.A2`). Umi's `exportStatic` (one HTML file per route) and `manifest` (`asset-manifest.json`) were left for this item to decide (plan 2, Decision 17).
+- **The app and the API on subdomains of one domain, over HTTPS.** Plan 2 decided (its Decision 18, `WSEC.D2.AT.J2.A4`, 2026-12-18): the app and the API live on separate subdomains of the operator's own domain, such as `app.example.com` (for example on Vercel) and `api.example.com` (for example on Heroku), never on two default platform addresses, which browsers treat as different sites. The backend lists the app's exact address in its CORS settings, with credentials (its `SEC.D2.AT.J1.A5`), and serves over HTTPS (its `SEC.D7.OP.J2.A1`), so its `__Host-` session cookie and `SameSite` CSRF protection keep working.
 - **New versions reach every browser.** After a deploy, a browser that kept the old app open, or cached it, could keep calling a newer backend with an older app. The built files are named by their content and cached for a long time; `index.html` is never cached, so a reload always gets the new version.
 - **A version check at runtime.** The app knows which backend versions it was checked against (the table above) and, when the backend reports a different one, tells people plainly instead of failing in odd ways. This needs the backend to report its version; whether it does yet is not known, and is checked when this item is planned.
 - **Deploying past CI.** An automated path from a green build to a running deployment, and back again (rollback). The frontend and backend are deployed as a pair from the table above, never a frontend with a backend it wasn't checked against.
@@ -92,3 +94,4 @@ The frontend and the backend are released separately, each with its own version 
 - **Test-coverage gating.** A new file with no unit (FU) or integration (FI) test fails the checks instead of quietly lowering the coverage, as the backend's roadmap proposes for itself.
 - **Data kept in the browser, from 1.0.0 on.** Until 1.0.0, no code carries data the browser keeps (such as display settings) across an upgrade (AGENTS.md 4.8). From 1.0.0 on, a change to that data's shape needs code to read the old shape.
 - **The chatbot page's outside AI service.** Upstream's chatbot page calls `api.x.ant.design`. Decide whether it's off by default in production; `WSEC.D5.DV.J1.A1` lists it either way.
+- **Analytics.** Upstream's production build reported page views to ant-design's own Google Analytics ID (`G-59NF1VHHPF`); it goes with Umi in plan 2 (its Decision 16, 2026-12-18). Decide whether the app offers analytics at all; if it does, the operator's own ID, off until configured, and listed on the outside-services list (`WSEC.D5.DV.J1.A1`), since page views carry each visitor's IP address.
