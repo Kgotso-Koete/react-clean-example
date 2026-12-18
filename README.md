@@ -125,7 +125,7 @@ This mirrors `docs/plans/0-production-readiness-roadmap.md`, which also records 
 **P0: the floor for any real deployment**
 
 - [ ] A production build served by a small web server in its own Docker image, never the development server
-- [ ] The app and the API served from one HTTPS address in production
+- [ ] The app and the API served over HTTPS from subdomains of one domain in production
 - [ ] New versions reach every browser after a deploy
 - [ ] The app tells people plainly when the backend isn't a version it was checked against
 - [ ] Deploying past CI, with rollback, keeping the frontend and backend in a checked pair
@@ -146,6 +146,7 @@ This mirrors `docs/plans/0-production-readiness-roadmap.md`, which also records 
 - [ ] Automatic test-coverage gating
 - [ ] Code to carry browser-kept data across upgrades, from 1.0.0 on
 - [ ] The chatbot page's outside AI service: on or off by default
+- [ ] Analytics: whether the app offers them, with the operator's own ID, off until configured
 
 ---
 

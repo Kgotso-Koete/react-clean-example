@@ -21,6 +21,7 @@ This repository is a fork of https://github.com/ant-design/ant-design-pro, becom
 5. Admin users screens (`WADM`)
 6. Organization screens (`WORG`)
 7. Security in the browser (`WSEC`), last, as the backend's plan 17 builds its browser-facing step
+8. South African languages: the language menu offers English, Afrikaans, isiZulu and Sesotho. It runs straight after plan 2, before plan 3 (decided 2026-12-18, `docs/plans/2-replace-umi.md`, Decisions 13 to 15).
 
 Then the production-readiness roadmap (`docs/plans/0-production-readiness-roadmap.md`), the last set of changes before the app ships (decided 2026-12-07).
 
