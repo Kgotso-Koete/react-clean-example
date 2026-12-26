@@ -1,6 +1,6 @@
-// @ts-ignore
-/* eslint-disable */
-import { request } from '@umijs/max';
+// Written by upstream's generator until plan 2's Step 3; since then ordinary
+// application code over our own `request` (see api.ts, Decision 7).
+import { request } from '@/platform/request';
 
 /** 发送验证码 POST /api/login/captcha */
 export async function getFakeCaptcha(

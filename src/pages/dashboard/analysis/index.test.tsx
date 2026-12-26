@@ -12,14 +12,8 @@ vi.mock('@ant-design/pro-components', () => ({
 }));
 
 // Mock dependencies
-vi.mock('@umijs/max', () => ({
-  useIntl: () => ({
-    formatMessage: vi.fn(({ defaultMessage }) => defaultMessage),
-  }),
-  FormattedMessage: ({ defaultMessage }: { defaultMessage: string }) => (
-    <span>{defaultMessage}</span>
-  ),
-}));
+// Plan 2, Step 7: upstream mocked '@umijs/max' here, which this page never
+// imports; with Umi gone the mock went too.
 
 vi.mock('./service', () => ({
   fakeChartData: vi.fn(),

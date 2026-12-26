@@ -1,9 +1,11 @@
 // Safety net (plan 1, Step 5): the shell around the pages: where each
 // address leads, the Admin menu and its access rule, and what happens when
-// I'm not logged in (WFND.D4.DV.J4.A2).
-import { expect, logIn, PAGE_LOAD, test } from './fixtures';
+// I'm not logged in (WFND.D4.DV.J4.A2). The settings drawer was added by
+// plan 2, Step 1, and the two browsers' logins by its Step 2.
+import { blockInternet, expect, logIn, PAGE_LOAD, test } from './fixtures';
 
 const STORY = { tag: '@WFND.D4.DV.J4.A2' };
+const STORY_AND_LANGUAGE = { tag: ['@WFND.D4.DV.J4.A2', '@WADM.D4.US.J4.A2'] };
 
 // Each section's bare address, and the page it redirects to today
 // (config/routes.ts).
@@ -73,22 +75,91 @@ test.describe('The shell around the pages', () => {
     },
   );
 
+  // Also WADM.D4.US.J4.A2: a page my role can't open says so plainly, in my
+  // language (plan 2, Decision 12).
   test(
-    'the user account gets a 403 on the admin sub-page',
-    STORY,
+    'the user account gets a 403 on the admin sub-page, in its language',
+    STORY_AND_LANGUAGE,
     async ({ page }) => {
       await logIn(page, 'user');
       await page.goto('/admin/sub-page');
 
       // The address stays; the layout shows its 403 in place of the page.
       await expect(page).toHaveURL(/\/admin\/sub-page$/);
-      // 抱歉，你无权访问该页面: "sorry, you have no access to this page".
-      await expect(page.getByText('抱歉，你无权访问该页面')).toBeVisible(
-        PAGE_LOAD,
-      );
+      // In English, the browser's language here (playwright.config.ts).
+      // Until plan 2's Step 4, Umi's layout showed it in Chinese whatever the
+      // language, 抱歉，你无权访问该页面; this test then expected that text.
+      // The one safety-net change plan 2 makes on purpose (Decision 12).
+      await expect(
+        page.getByText('Sorry, you are not authorized to access this page.'),
+      ).toBeVisible(PAGE_LOAD);
+      await expect(page.getByText('抱歉，你无权访问该页面')).toHaveCount(0);
       await expect(
         page.getByText('This page can only be viewed by Admin'),
       ).toHaveCount(0);
+    },
+  );
+
+  test(
+    'two browsers logged in as different people each stay who they are',
+    STORY,
+    async ({ page, browser, baseURL }) => {
+      // Umi's fake API remembers one login for the whole server, so the second
+      // login used to replace the first. MSW's fake API keeps the login in
+      // each browser (plan 2, Decision 21), so each keeps its own. This is
+      // what lets the end-to-end tests run in parallel.
+      const otherContext = await browser.newContext({ baseURL });
+      await blockInternet(otherContext);
+      const otherPage = await otherContext.newPage();
+
+      await logIn(page, 'admin');
+      await logIn(otherPage, 'user');
+
+      // The first browser is still the admin: it sees the Admin menu item.
+      await page.goto('/welcome');
+      await expect(page.getByRole('menuitem', { name: 'Admin' })).toBeVisible(
+        PAGE_LOAD,
+      );
+      // The second is still the user: the menu has loaded, without Admin.
+      await otherPage.goto('/welcome');
+      await expect(
+        otherPage.getByRole('menuitem', { name: 'Dashboard' }),
+      ).toBeVisible(PAGE_LOAD);
+      await expect(
+        otherPage.getByRole('menuitem', { name: 'Admin' }),
+      ).toHaveCount(0);
+
+      await otherContext.close();
+    },
+  );
+
+  test(
+    "the avatar menu's theme settings open the settings drawer, which changes the layout",
+    STORY,
+    async ({ page }) => {
+      await logIn(page, 'admin');
+      await page.goto('/welcome');
+      // The layout starts as upstream's defaultSettings say: `layout: 'mix'`
+      // (config/defaultSettings.ts). The layout's classes are ProLayout's
+      // own, not Umi's, and ProLayout stays after plan 2 (its Decision 4).
+      const layout = page.locator('.ant-pro-layout');
+      await expect(layout).toHaveClass(/ant-pro-layout-mix/, PAGE_LOAD);
+
+      await page.getByText('ProUser').hover(PAGE_LOAD);
+      // 主题设置: "theme settings".
+      await page.getByText('主题设置').click();
+
+      const drawer = page
+        .getByRole('dialog')
+        .filter({ hasText: 'Page style setting' });
+      await expect(drawer).toBeVisible();
+
+      // The second picture under "Navigation Mode": the menu at the side.
+      await drawer
+        .locator('.ant-pro-setting-drawer-block-checkbox-item-side')
+        .click();
+
+      await expect(layout).toHaveClass(/ant-pro-layout-side/);
     },
   );
 

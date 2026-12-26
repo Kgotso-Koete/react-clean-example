@@ -93,27 +93,29 @@ const Footer: React.FC = () => {
           )}
         </span>
         <Divider orientation="vertical" className={styles.divider} />
+        {/* Vite and React Router, which build and route the app, where Umi
+            and its bundler Utoo were until plan 2's Step 7 (Decision 24). */}
         <span className={styles.group}>
-          <span className={styles.label}>Umi</span>
+          <span className={styles.label}>Vite</span>
           <a
             className={styles.link}
-            href="https://umijs.org/"
+            href="https://vite.dev"
             target="_blank"
             rel="noopener noreferrer"
           >
-            {__UMI_VERSION__}
+            {__VITE_VERSION__}
           </a>
         </span>
         <Divider orientation="vertical" className={styles.divider} />
         <span className={styles.group}>
-          <span className={styles.label}>Utoo</span>
+          <span className={styles.label}>React Router</span>
           <a
             className={styles.link}
-            href="https://utoo.land"
+            href="https://reactrouter.com"
             target="_blank"
             rel="noopener noreferrer"
           >
-            {__UTOO_VERSION__}
+            {__REACT_ROUTER_VERSION__}
           </a>
         </span>
         <Divider orientation="vertical" className={styles.divider} />

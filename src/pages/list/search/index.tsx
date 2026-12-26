@@ -1,7 +1,7 @@
 import { PageContainer } from '@ant-design/pro-components';
-import { history, Outlet, useLocation, useMatch } from '@umijs/max';
 import { Input } from 'antd';
 import type { FC } from 'react';
+import { Outlet, useLocation, useMatch, useNavigate } from 'react-router';
 
 type SearchProps = {
   children?: React.ReactNode;
@@ -25,6 +25,8 @@ const tabList = [
 const Search: FC<SearchProps> = () => {
   const location = useLocation();
   const match = useMatch(location.pathname);
+  // Umi's `history.push` until plan 2's Step 7.
+  const navigate = useNavigate();
   const handleTabChange = (key: string) => {
     const url =
       match?.pathname === '/'
@@ -32,13 +34,13 @@ const Search: FC<SearchProps> = () => {
         : match?.pathname.substring(0, match.pathname.lastIndexOf('/'));
     switch (key) {
       case 'articles':
-        history.push(`${url}/articles`);
+        navigate(`${url}/articles`);
         break;
       case 'applications':
-        history.push(`${url}/applications`);
+        navigate(`${url}/applications`);
         break;
       case 'projects':
-        history.push(`${url}/projects`);
+        navigate(`${url}/projects`);
         break;
       default:
         break;

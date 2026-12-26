@@ -1,8 +1,5 @@
-import { LinkOutlined } from '@ant-design/icons';
-import type { Settings as LayoutSettings } from '@ant-design/pro-components';
 import { SettingDrawer } from '@ant-design/pro-components';
-import type { RequestConfig, RunTimeLayoutConfig } from '@umijs/max';
-import { history, Link } from '@umijs/max';
+import { QueryClientProvider } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import React from 'react';
@@ -19,72 +16,46 @@ import {
   OfflineBanner,
   VersionDropdown,
 } from '@/components';
-import { currentUser as queryCurrentUser } from '@/services/ant-design-pro/api';
-import defaultSettings from '../config/defaultSettings';
-import { errorConfig } from './requestErrorConfig';
+import RequireUser from '@/platform/auth/RequireUser';
+import { withUserCheck } from '@/platform/auth/withUserCheck';
+import { LocaleProvider } from '@/platform/i18n';
+import Layout, { type LayoutConfig } from '@/platform/layout/Layout';
+import { LayoutSettingsProvider } from '@/platform/layout/settings';
+import { withLayout } from '@/platform/layout/withLayout';
+import { isMockingEnabled } from '@/platform/mocks/enabled';
+import { queryClient } from '@/platform/queryClient';
+import Link from '@/platform/router/Link';
 
-const isDev = process.env.NODE_ENV === 'development';
-const loginPath = '/user/login';
-
-/**
- * @see https://umijs.org/docs/api/runtime-config#getinitialstate
- * */
-export async function getInitialState(): Promise<{
-  settings?: Partial<LayoutSettings>;
-  currentUser?: API.CurrentUser;
-  loading?: boolean;
-  fetchUserInfo?: () => Promise<API.CurrentUser | undefined>;
-  settingDrawerOpen?: boolean;
-}> {
-  const fetchUserInfo = async () => {
-    try {
-      const msg = await queryCurrentUser({
-        skipErrorHandler: true,
-      });
-      return msg.data;
-    } catch (_error) {
-      const { pathname, search, hash } = history.location;
-      history.replace(
-        `${loginPath}?redirect=${encodeURIComponent(pathname + search + hash)}`,
-      );
-    }
-    return undefined;
-  };
-  // 如果不是登录页面，执行
-  const { location } = history;
-  if (
-    ![loginPath, '/user/register', '/user/register-result'].includes(
-      location.pathname,
-    )
-  ) {
-    const currentUser = await fetchUserInfo();
-    return {
-      fetchUserInfo,
-      currentUser,
-      settings: defaultSettings as Partial<LayoutSettings>,
-      settingDrawerOpen: false,
-    };
-  }
-  return {
-    fetchUserInfo,
-    settings: defaultSettings as Partial<LayoutSettings>,
-    settingDrawerOpen: false,
-  };
-}
+// Umi's getInitialState was here until plan 2's Step 5: it fetched the
+// logged-in person at start-up (except on the login and register pages) and
+// sent a logged-out visit to the login page, and held the layout settings.
+// Since then the person is a TanStack Query query
+// (src/platform/auth/currentUser.ts), the login rule is in one place
+// (src/platform/auth/RequireUser.tsx, with loginPath.ts), and the settings
+// are a context (src/platform/layout/settings.tsx), Decision 5.
 
 // ProLayout 支持的api https://procomponents.ant.design/components/layout
-export const layout: RunTimeLayoutConfig = ({
-  initialState,
-  setInitialState,
+// Read by our layout (src/platform/layout/Layout.tsx) since plan 2's Step 4,
+// through patchClientRoutes below, as Umi's layout read it before. No longer
+// exported: with Umi's layout plugin off, Umi refuses an export named
+// `layout` from this file ("register failed, invalid key layout",
+// node_modules/umi/client/client/plugin.js, line 30).
+// Since plan 2's Step 5 it's given the logged-in person and the layout
+// settings in place of Umi's initialState and setInitialState.
+const layout: LayoutConfig = ({
+  currentUser,
+  settings,
+  setSettings,
+  drawerOpen,
+  setDrawerOpen,
 }) => {
   return {
     menuItemRender: (item, dom) => {
       if (item.path) {
-        return (
-          <Link to={item.path} prefetch>
-            {dom}
-          </Link>
-        );
+        // Umi's `prefetch` (load the page when the link is hovered) went
+        // with Umi in plan 2's Step 7: React Router offers it only in its
+        // framework mode, so a page now loads when it's first opened.
+        return <Link to={item.path}>{dom}</Link>;
       }
       return dom;
     },
@@ -92,7 +63,7 @@ export const layout: RunTimeLayoutConfig = ({
       // `locale: false` opts out of the language switcher. ProLayout's own
       // `locale` prop is a locale string, so narrow to the boolean toggle here.
       const localeEnabled =
-        (initialState?.settings as { locale?: boolean })?.locale !== false;
+        (settings as { locale?: boolean })?.locale !== false;
       return [
         <DocLink key="doc" />,
         <VersionDropdown key="version" />,
@@ -100,7 +71,7 @@ export const layout: RunTimeLayoutConfig = ({
       ].filter(Boolean);
     },
     avatarProps: {
-      src: initialState?.currentUser?.avatar,
+      src: currentUser?.avatar,
       title: 'ProUser',
       render: (_, avatarChildren) => (
         <AvatarDropdown>{avatarChildren}</AvatarDropdown>
@@ -110,15 +81,10 @@ export const layout: RunTimeLayoutConfig = ({
     //   content: initialState?.currentUser?.name,
     // },
     footerRender: () => <Footer />,
-    onPageChange: () => {
-      const { location } = history;
-      // 如果没有登录，重定向到 login
-      if (!initialState?.currentUser && location.pathname !== loginPath) {
-        history.replace(
-          `${loginPath}?redirect=${encodeURIComponent(location.pathname + location.search + location.hash)}`,
-        );
-      }
-    },
+    // Upstream's onPageChange sent a logged-out person to the login page
+    // whenever the page changed; since plan 2's Step 5 that rule is in one
+    // place, src/platform/auth/RequireUser.tsx, which sees every change of
+    // address.
     bgLayoutImgList: [
       {
         src: 'https://mdn.alipayobjects.com/yuyan_qk0oxh/afts/img/D2LWSqNny4sAAAAAAAAAAAAAFl94AQBr',
@@ -139,14 +105,9 @@ export const layout: RunTimeLayoutConfig = ({
         width: '331px',
       },
     ],
-    links: isDev
-      ? [
-          <Link key="openapi" to="/umi/plugin/openapi" target="_blank">
-            <LinkOutlined />
-            <span>OpenAPI 文档</span>
-          </Link>,
-        ]
-      : [],
+    // Upstream's development-only menu link, "OpenAPI 文档", went to Umi's
+    // OpenAPI plugin page (/umi/plugin/openapi), which plan 2's Step 3
+    // switched off; it led nowhere, so it went with it in Step 4.
     // Replace ProLayout's default ErrorBoundary with our offline-aware version,
     // so chunk load errors show friendly messages instead of "Something went wrong."
     ErrorBoundary,
@@ -162,43 +123,72 @@ export const layout: RunTimeLayoutConfig = ({
           <SettingDrawer
             disableUrlParams
             enableDarkTheme
-            collapse={initialState?.settingDrawerOpen}
-            onCollapseChange={(open) => {
-              setInitialState((s) => ({
-                ...s,
-                settingDrawerOpen: open,
-              }));
-            }}
-            settings={initialState?.settings}
-            onSettingChange={(settings) => {
-              setInitialState((s) => ({
-                ...s,
-                settings,
-              }));
-            }}
+            collapse={drawerOpen}
+            onCollapseChange={setDrawerOpen}
+            settings={settings}
+            onSettingChange={setSettings}
           />
         </>
       );
     },
-    ...initialState?.settings,
+    ...settings,
   };
 };
 
 /**
- * @name request 配置，可以配置错误处理
- * 它基于 axios 提供了一套统一的网络请求和错误处理方案。
- * @doc https://umijs.org/docs/max/request#配置
+ * Puts our layout around every route not marked `layout: false`, as Umi's
+ * layout plugin did when the app was built (plan 2, Step 4; Decision 23).
+ * Umi hands over its routes just before the first render; withLayout's list
+ * replaces them in the same array, which is the one Umi then draws
+ * (node_modules/@umijs/renderer-react/dist/browser.js, line 97).
  */
-export const request: RequestConfig = {
-  baseURL: isDev ? '' : 'https://pro-api.ant-design-demo.workers.dev',
-  ...errorConfig,
-};
+export function patchClientRoutes({ routes }: { routes: any[] }) {
+  const wrapped = withLayout(routes, (inside) => (
+    <Layout routes={inside} settings={layout} />
+  ));
+  // Since plan 2's Step 5, every route also sits under the login check, so a
+  // logged-out visit to any address but the open ones goes to the login
+  // page, as Umi's start-up did (src/platform/auth/RequireUser.tsx).
+  routes.splice(0, routes.length, ...withUserCheck(wrapped, <RequireUser />));
+}
 
+// Umi's `request` settings (its baseURL and upstream's error handling) were
+// here until plan 2's Step 3. Our own `request`, src/platform/request.ts,
+// holds both now, with the API's address from the API_URL setting
+// (Decision 22) in place of ant-design's demo API.
+
+/**
+ * Starts the fake API (MSW) before the app's first render, so the app's first
+ * request is already answered by it (plan 2, Step 2; Decision 8). Only in
+ * development, never in a production build (isMockingEnabled), and MSW is
+ * loaded only then. Umi calls this with its own render, which runs the app
+ * (node_modules/@umijs/preset-umi/templates/umi.tpl, its `render` key).
+ */
+export async function render(oldRender: () => void) {
+  if (
+    isMockingEnabled({
+      NODE_ENV: process.env.NODE_ENV,
+      MOCK: process.env.MOCK,
+    })
+  ) {
+    const { startFakeApi } = await import('@/platform/mocks/browser');
+    await startFakeApi();
+  }
+  oldRender();
+}
+
+// Since plan 2's Step 5 it also gives every page our TanStack Query client,
+// in place of Umi's react-query plugin, and the layout settings; since
+// Step 6, their language, in place of Umi's language plugin.
 export function rootContainer(container: React.ReactNode) {
   return (
-    <>
-      <OfflineBanner />
-      <ErrorBoundary>{container}</ErrorBoundary>
-    </>
+    <QueryClientProvider client={queryClient}>
+      <LocaleProvider>
+        <LayoutSettingsProvider>
+          <OfflineBanner />
+          <ErrorBoundary>{container}</ErrorBoundary>
+        </LayoutSettingsProvider>
+      </LocaleProvider>
+    </QueryClientProvider>
   );
 }

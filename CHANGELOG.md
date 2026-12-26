@@ -6,6 +6,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 This repository is a fork of https://github.com/ant-design/ant-design-pro, at its commit `c70e0d89`; upstream's own history is in its releases (https://github.com/ant-design/ant-design-pro/releases). Entries here start at the fork. `package.json`'s `version` is upstream's and doesn't track these versions.
 
+## [0.3.0] - 2026-12-26: Umi replaced by Vite, React Router and our own wiring
+
+Plan 2 (`docs/plans/2-replace-umi.md`): Umi is gone, and the app looks and behaves as before. Umi's parts were taken away one at a time while the app still ran on Umi, each by a RED and a GREEN, and the build and the router last (Decision 9). The safety net's end-to-end tests (FE) passed at every step.
+
+**Backend:** none needed yet, as no screen calls it. The app now sends its API calls to the backend's local address, `http://localhost:8000`, where the fake API answers them inside the browser.
+
+**Human checks:** checks 1 and 2 (the app starts on Vite; nothing of Umi is left) were run by the human maintainer. Checks 3 to 9 were written and trimmed, then not run, by the maintainer's choice.
+
+**Left behind in the browser (AGENTS.md Clause 6.12):** a language chosen under Umi, saved as `umi_locale`, is no longer read; the app saves it as `locale`.
+
+### Added
+
+- **`src/platform/`** (Decision 10), what the pages run on in Umi's place:
+  - `router/`: React Router 8.5.5, with routes declared in code from upstream's unchanged `config/routes.ts` (Decisions 2 and 23), and our own `Link`, which draws nothing without an address, as Umi's did (Decision 27);
+  - `layout/`: our own layout over ProLayout, ported from Umi's layout plugin, with the "no access" page shown in place, keeping the address, in the selected language (Decisions 4 and 12);
+  - `auth/`: TanStack Query holds the logged-in user; one rule sends a logged-out visit to the login page, remembering where it was going (Decision 5);
+  - `i18n/`: react-intl 13.0.0, upgraded from 3.12.1, with upstream's 8 languages (Decision 3);
+  - `request.ts`: our own `request` on axios 1.20.0, with Umi's call shape and error handling (Decision 6);
+  - `mocks/`: MSW 3.0.11 as the fake API, answering inside the browser and remembering who is logged in and the rules table in `localStorage` under `fake-api:` keys (Decisions 8 and 21).
+- **Vite 8.4.4** builds and serves the app (Decision 1): `index.html`, `src/main.tsx`, `vite.config.ts`.
+- **`tools/openapi-types/`:** openapi-typescript 7.13.0 in a small folder of its own, with its own TypeScript, to generate the API's types from the backend's OpenAPI schema (Decisions 7 and 20).
+- **Files the app now serves itself** (WSEC.D5.DV.J1.A1, Decisions 28 to 30): the logo (`public/logo.svg`), the monitor page's world map (`public/maps/`, world-atlas 2.0.2, ISC, with its notice), and the AlibabaSans font (`public/fonts/`). No licence was found for the font; committing it to this public repository redistributes it, and the plan for the unlicensed files settles that (Decision 30). Ant Design's other pictures and the Welcome page's badges still load from outside servers (Decision 29).
+- **End-to-end tests (FE)** in `e2e/safety-net/` for the new behaviour: the "no access" page in each language, the files the app serves itself with the internet blocked, and the rest of the switch; 54 in all.
+- **Biome's `noRestrictedImports`** refuses any import of `umi` or `@umijs/*`, so `make check`, a commit and a pull request fail on one.
+
+### Changed
+
+- **The app's port is 5173**, Vite's own, so it never clashes with the backend's 8000 (Decision 22): `docker-compose.yml`, `docker-compose.test.yml`, `env.example`, `Makefile`, `scripts/makefile/docker_env.sh`, `Dockerfile` and `playwright.config.ts`.
+- **Playwright fails the run on any flaky test**, a test that passes only on a retry (`failOnFlakyTests`, WFND.D2.DV.J2.A5, Decision 11). The end-to-end tests stay at one worker (Decision 26).
+- **Upstream files ported off Umi** (upstream touches, under plan 2's exception): `src/app.tsx`, the 38 files that imported from `@umijs/max`, the 13 `service.ts` files (their import only), `src/services/ant-design-pro/`, `src/global.less` (the font's addresses), the footer, which names Vite and React Router where it named Umi and Utoo (Decision 24), the 403 page, both languages' `pages.ts`, `package.json`'s scripts, which now run Vite (Decision 25), `biome.json`, `vitest.config.ts` and `.gitignore`.
+- **`.gitignore` and `biome.json`:** HTML exports of the plans and stories (`docs/plans/**/*.html`), made from an editor's preview, are neither committed nor linted; the markdown files are the records.
+- **`AGENTS.md` and `HUMANS.md`:** brought in from the master copy in the backend, as a working agreement in the form of a contract.
+
+### Removed
+
+- **Umi:** `@umijs/max`, `@umijs/lint`, `@umijs/max-plugin-openapi`, `@umijs/request-record`, and the `overrides` for Umi's packages; `config/config.ts`, `config/proxy.ts`, `config/md-raw-loader.cjs` and `src/.umi/`.
+- **Umi's fake API:** `mock/` and the 13 `_mock.ts` files, replaced by MSW's handlers, with `express`, `@types/express` and `swagger-ui-dist`, which only they and Umi's plugins used.
+
+**Still open** (plan 2's results): a rare flaky logout test; on a phone, the menu drawer stays open after a page is picked (as upstream's code does), a new page keeps the last page's scroll position, and three pages are wider than the screen; the Welcome page's `react.review` badge doesn't load; upstream's texts that still teach Umi, and `scripts/i18n-remove.js`, which writes Umi imports.
+
 ## [0.2.2] - 2026-12-18: Plan 2's decisions and steps, to replace Umi
 
 No code changes: plan 2 and the stories it serves, committed before its first RED (`AGENTS.md` 1.4).

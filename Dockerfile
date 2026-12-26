@@ -21,7 +21,7 @@ FROM mcr.microsoft.com/playwright:v1.64.1-noble
 # The developer's own user and group ids, passed in by docker-compose.yml from
 # the .env file that `make docker-env` writes (`id -u`, `id -g`). The container
 # runs as that id, so every file the app writes into the shared project folder
-# (Umi's src/.umi/, test reports) belongs to the developer, never to root
+# (Vite's cache, test reports) belongs to the developer, never to root
 # (the plan's decision of 2026-12-08, option C). 1000 is only a fallback.
 ARG HOST_UID=1000
 ARG HOST_GID=1000
@@ -32,7 +32,7 @@ ARG HOST_GID=1000
 # writes to it. /workspace/app/node_modules is created empty: docker-compose.yml
 # puts an empty volume there, so a node_modules folder on the developer's
 # machine (installed by another Node) is never seen; the volume takes this
-# folder's owner, so Umi can write its caches into it.
+# folder's owner, so Vite can write its cache (node_modules/.vite) into it.
 RUN groupadd --non-unique --gid "${HOST_GID}" developer \
     && useradd --non-unique --uid "${HOST_UID}" --gid "${HOST_GID}" \
        --create-home --shell /bin/bash developer \
@@ -47,14 +47,23 @@ WORKDIR /workspace
 COPY --chown=developer:developer package.json package-lock.json .npmrc ./
 
 # `npm ci` installs exactly what package-lock.json says. --ignore-scripts skips
-# the project's own "prepare" script (husky and `max setup`), which needs git and
-# the source code, neither of which the image has; Umi runs its setup itself
-# when the dev server starts. `npm rebuild` then runs the dependencies' own
-# install scripts (esbuild's, for example), which --ignore-scripts also skipped.
+# any install-time script of the project's own, which would need the source
+# code and its git history, neither of which is in the image while it installs
+# (upstream's "prepare" ran `max setup` until plan 2's Step 7 removed Umi).
+# `npm rebuild` then runs the dependencies' own install scripts (esbuild's, for
+# example), which --ignore-scripts also skipped.
 RUN npm ci --ignore-scripts \
     && npm rebuild
 
-# The dependencies' commands (biome, tsc, vitest, playwright, max...) by name.
+# The API-types generator, with dependencies of its own in
+# /workspace/tools/openapi-types (plan 2, Decision 20): openapi-typescript
+# builds the types with TypeScript 5's compiler, which the app's TypeScript 7
+# doesn't have, so the two never share a node_modules. Its own lock file pins
+# both; `make api-types` runs it. It has no install scripts to skip or rerun.
+COPY --chown=developer:developer tools/openapi-types/package.json tools/openapi-types/package-lock.json ./tools/openapi-types/
+RUN npm ci --prefix ./tools/openapi-types
+
+# The dependencies' commands (biome, tsc, vitest, playwright, vite...) by name.
 # The Makefile calls them directly, never through npx: npx looks only in the
 # project's own (empty) node_modules, and finding nothing it could download a
 # package from the internet instead.
@@ -63,18 +72,17 @@ ENV PATH=/workspace/node_modules/.bin:$PATH
 # The project folder, shared by docker-compose.yml.
 WORKDIR /workspace/app
 
-# The two folders the dev server writes into the project folder: Umi's
-# generated code (src/.umi) and utoopack's locked cache (.turbopack). The test
-# stack (docker-compose.test.yml) puts an empty volume of its own over each, so
-# its app never writes where the developer's `make upd` app does; a new volume
-# takes its owner from the folder here, so these make them the developer's.
-RUN mkdir -p /workspace/app/src/.umi /workspace/app/.turbopack
+# Until plan 2's Step 7, Umi's dev server also wrote two folders into the
+# project folder (its generated src/.umi and utoopack's .turbopack cache),
+# made here so the test stack's volumes over them were the developer's.
+# Vite writes only its cache, into node_modules/.vite, already a volume.
 
-# Umi's development server listens on port 8000 on every interface by default
-# (DEFAULT_HOST 0.0.0.0 and DEFAULT_PORT 8000 in @umijs/preset-umi, checked in
-# Step 0); docker-compose.yml publishes it on 127.0.0.1 only.
-EXPOSE 8000
+# Vite's development server listens on port 5173 on every interface
+# (vite.config.ts's `server`); docker-compose.yml publishes it on 127.0.0.1
+# only. Umi's listened on 8000 until plan 2's Step 7; that port is the
+# backend's (Decision 22).
+EXPOSE 5173
 
-# `npm start` is upstream's own development command: Umi's dev server with the
-# fake API (mock/) turned on (UMI_ENV=dev).
+# `npm start` is upstream's own development command: since plan 2's Step 7,
+# Vite's dev server, with the fake API (MSW, src/platform/mocks/) on.
 CMD ["npm", "start"]

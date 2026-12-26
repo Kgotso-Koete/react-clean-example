@@ -1,6 +1,6 @@
 # Plan 2: Replace Umi with our own wiring
 
-**Status:** draft (started 2026-12-17). Decisions 1 to 18 taken; steps 0 to 8 drafted on 2026-12-18; nothing built. Not user-facing: the stories it serves live in other stories files (below). This plan and those stories are committed before the first RED (AGENTS.md 1.4).
+**Status:** done (2026-12-26, v0.3.0); human checks 1 and 2 run, 3 to 9 not run by the Human Designer's choice (see "Human checks"). Started 2026-12-17. Decisions 1 to 30 taken (30: the font copied into the app after Step 7); steps 0 to 8 drafted on 2026-12-18, steps 4 to 6 reordered the same day by Step 0's trial (Decision 19); Step 0's trial and Steps 1 to 6 done (2026-12-18 to 2026-12-25); Step 7 done on 2026-12-26 (Umi removed, Vite and React Router in, port 5173; the files without a licence moved to a plan of their own, Decision 29); a rare flaky logout test still open; Step 8's human checks, then the commit. Not user-facing: the stories it serves live in other stories files (below). This plan and those stories are committed before the first RED (AGENTS.md 1.4).
 
 ## Goal
 
@@ -35,10 +35,13 @@ Reference repositories, downloaded into the git-ignored `ai_research/plan2/` on 
   - A, Vite: one tool for the app and the tests, the largest ecosystem; its frequent major releases are kept deliberate by exact pins (AGENTS.md 5.3). 9/10. Chosen.
   - B, Rsbuild: fast and webpack-like, but no reference uses it, and it would sit beside Vitest's Vite as a second tool. 5/10.
   - C, webpack: well documented, but slow and verbose, still a second tool, and react-admin moved off it. 3/10.
-- **Decision 2: React Router 7, with routes declared in code** (2026-12-17, option A of three). `createBrowserRouter` is given a list of route objects, each page loading on its first visit (`lazy`), as in bulletproof-react (`apps/react-vite/src/app/router.tsx`) and react-antd-admin (`src/router/index.ts`). Umi already uses React Router underneath (6.3.0 in the image's `node_modules`), so `config/routes.ts`'s list of route objects maps almost one to one, and `Link`, `useLocation`, `useMatch` and `Outlet` stay the same; plan 3's modules can each export their own list.
+- **Decision 2: React Router 8, with routes declared in code** (2026-12-17, option A of three; the version revised on 2026-12-18, below). `createBrowserRouter` is given a list of route objects, each page loading on its first visit (`lazy`), as in bulletproof-react (`apps/react-vite/src/app/router.tsx`) and react-antd-admin (`src/router/index.ts`). Umi already uses React Router underneath (6.3.0 in the image's `node_modules`), so `config/routes.ts`'s list of route objects maps almost one to one, and `Link`, `useLocation`, `useMatch` and `Outlet` stay the same; plan 3's modules can each export their own list.
   - A, data mode: the closest match to today's routes, and suits plan 3. 9/10. Chosen.
   - B, framework mode (React Router's own Vite plugin): owns the app's startup and build again, a small Umi coming back; no reference uses it. 5/10.
   - C, TanStack Router: strong type checking, but every `Link` and `history` call changes, more to learn, and a smaller ecosystem around antd. 6/10.
+  - **The version: 8, not 7** (2026-12-18, option A of two). This decision first named React Router 7, written before the versions were checked; Step 0 found 8 out since 2026-06-17 (Step 0's results). React Router 8's changelog (its `CHANGELOG.md`, v8.0.0; https://github.com/remix-run/react-router/blob/main/packages/react-router/CHANGELOG.md): version 7's opt-in "future flags" become standard behaviour (middleware always on, for example), the `react-router-dom` package is gone (everything from `react-router`, `RouterProvider` from `react-router/dom`), it needs React 19.2.7 and Node 22.22 or later (we have 19.3.1 and 26.13), and it ships as ES modules only. `createBrowserRouter`, route objects, `lazy`, `Link`, `Outlet` and `useLocation`, all this decision relies on, are unchanged. Our pages import routing from `@umijs/max`, so every routing import changes in Step 7 either way.
+    - A, React Router 8: the same work as 7, and no major upgrade waiting. 9/10. Chosen.
+    - B, React Router 7: the same work, then a 7-to-8 upgrade later; 7's end of support isn't announced in what was read. 6/10.
 - **Decision 3: react-intl, upgraded from 3.12.1 to its current version** (2026-12-18, option A of two). Umi's language plugin is a thin wrapper around react-intl (`src/.umi/plugin-locale/` imports it directly), so the 82 `useIntl`, `formatMessage` and `FormattedMessage` calls in 14 files and the 8 language files keep their shape; vite-ant-design-pro replaced Umi's languages the same way. What must be rebuilt is the wrapper's behaviour, recorded in `ai_research/plan2/umi-inventory.md`: the first language comes from the browser's saved choice (`umi_locale`), then its language, then `zh-CN` (`src/.umi/plugin-locale/localeExports.ts`); antd's and dayjs's languages follow it; Persian turns the page right to left. The upgrade crosses several major versions, so their release notes are read first and an end-to-end test (FE) pins each behaviour.
   - A, react-intl: the pages' text calls stay as they are. 9/10. Chosen.
   - B, i18next with react-i18next (react-antd-admin's choice): all 82 calls change to `t('id')`, a rewrite of upstream's pages for no change in behaviour. 5/10.
@@ -62,7 +65,7 @@ Reference repositories, downloaded into the git-ignored `ai_research/plan2/` on 
   - A, MSW in the browser: one set of handlers for development, Vitest and Playwright, and a login per browser. 9/10. Chosen.
   - B, the same handlers served by a separate Node server (bulletproof-react's `mock-server.ts`): closer to a real backend, but a second process, and one login shared by every browser again. 7/10.
   - C, a fake API inside Vite's dev server (react-antd-admin's `vite-plugin-fake-server`): the closest to Umi's, but tests need a second way to fake the API, and both of Umi's problems stay. 5/10.
-- **Decision 9: Umi's parts are taken away one at a time while the app still runs on Umi; the build and the router are swapped last** (2026-12-18, option A of three). Each step switches one Umi feature off in `config/config.ts` and puts our replacement in its place (the fake API, `request`, the logged-in user and settings, the languages, the layout), with `make test-docker` green and the step committable after each; the last step swaps Umi's build and router for Vite and React Router 7. A mistake shows up in the step that made it (the "strangler fig" way of replacing a system piece by piece). To check first, with a small trial: that each Umi feature can be switched off on its own.
+- **Decision 9: Umi's parts are taken away one at a time while the app still runs on Umi; the build and the router are swapped last** (2026-12-18, option A of three). Each step switches one Umi feature off in `config/config.ts` and puts our replacement in its place (the fake API, `request`, the logged-in user and settings, the languages, the layout), with `make test-docker` green and the step committable after each; the last step swaps Umi's build and router for Vite and React Router 8 (Decision 2). A mistake shows up in the step that made it (the "strangler fig" way of replacing a system piece by piece). To check first, with a small trial: that each Umi feature can be switched off on its own.
   - A, one part at a time on Umi, build and router last: small steps, one app, one dev server. 9/10. Chosen.
   - B, a Vite app beside Umi, tested against both: a direct comparison, but two dev servers, two sets of import shortcuts and test runs twice as long, for the whole plan. 7/10.
   - C, everything on one branch, tested at the end: weeks with a broken app, and failures with no clue which change caused them. 2/10.
@@ -101,10 +104,80 @@ Reference repositories, downloaded into the git-ignored `ai_research/plan2/` on 
     - A, the same address, with Vercel forwarding `/api/` to Heroku (Vercel's rewrites to external origins, https://vercel.com/docs/routing/rewrites): no backend change and the simplest cookie rules, but an extra hop, the backend's per-address abuse limits would see Vercel's address unless they read the forwarding header, and Vercel must never cache `/api/`. 8/10.
     - B, separate subdomains of one domain: CORS and an API-address setting on both sides, and the operator's own domain from day one. 7/10. Chosen.
     - C, decide in plan 4: plans 4 to 6 would start without knowing it. 5/10.
+- **Decision 19: our layout comes first, built on Umi's logged-in user, access rules and languages, which are then replaced one at a time** (2026-12-18, option C of three, taken after Step 0's trial). The trial showed that Umi's layout depends on three other Umi features: switch `initialState` and `model`, `access` or `locale` off while it runs, and it keeps going without them (Step 0's results). In the first draft's order (the user in Step 4, the languages in Step 5, the layout in Step 6), Step 4 would have sent every visit to the login page, and every step must end green (Decision 9). The new order:
+  - Step 4, our layout: it reads the user, the access rules and the languages from Umi, still switched on; only Umi's `layout` goes off, and the translated 403 arrives here;
+  - Step 5, the user and the settings: our layout and the pages move to `useCurrentUser()` and `src/access.ts`; Umi's `initialState`, `model` and `access` go off;
+  - Step 6, the languages: our layout and the pages move to our react-intl wrapper; Umi's `locale` goes off.
+  - The options weighed:
+    - A, steps 4 to 6 merged into one step, with Umi's five features switched off together: no in-between code, but a step touching 20 or more files, where a mistake hides in a large diff. 6/10.
+    - B, the first draft's order, with Umi's features left on until Step 6: glue code keeping two logged-in users and two language providers in step (logging in updates both, switching language switches both), thrown away in Step 6; two sources of truth that could drift without a test noticing. 5/10.
+    - C, our layout first, on Umi's user, access and languages, then each replaced in its own step: one source of truth at every moment, three small steps that each end green; our layout's imports change twice, a few lines each time. 9/10. Chosen.
+- **Decision 20: openapi-typescript runs from a small folder of its own, with its own TypeScript** (2026-12-18, option A of three, taken after Step 0's version check). openapi-typescript (Decision 7) builds the types with TypeScript 5's compiler functions, which our TypeScript 7 doesn't have, and this project's `legacy-peer-deps=true` makes npm hand it ours anyway, so it would install cleanly and fail when run (Step 0's results). `tools/openapi-types/` holds a `package.json` with two exact pins, `openapi-typescript` 7.13.0 and `typescript` 5.9.3, both ordinary dependencies there, and its own `package-lock.json`; the Docker image installs it, and a `make` target runs it. The app's TypeScript and the generator's never meet; the folder can merge back once openapi-typescript runs on TypeScript 7.
+  - A, its own folder, `package.json` and lock file: everything exact-pinned and locked (AGENTS.md 5.3), one more install line in the `Dockerfile`. 8/10. Chosen.
+  - B, the `make` target downloads it each time (`npx --package=openapi-typescript@7.13.0 --package=typescript@5.9.3`): no new files, but generating needs the internet, the pins live in the `Makefile`, and nothing locks the packages those two bring with them. 5/10.
+  - C, no generator, the types written by hand from the backend's schema: they drift as the backend's routes grow, the problem generating them exists to prevent. 3/10.
+- **Decision 21: the fake API keeps what it remembers in the browser's `localStorage`** (2026-12-18, option A of three, taken in Step 2). Umi's fake API remembers who is logged in and the rules table in its server's memory; MSW's handlers run inside the page and start again on every page load (Step 2's finding). So the handlers keep both in `localStorage`: they survive reloads and new tabs as today, each browser has its own, and logging out clears the login. The app's own code never reads it; only the handlers do. Each Playwright test gets a fresh browser, so tests no longer share one login.
+  - A, `localStorage`: as today across reloads and tabs, one per browser. 8/10. Chosen.
+  - B, a cookie set by the fake login's response (MSW copies a fake `Set-Cookie` into `document.cookie`, `msw/src/core/handlers/request-handler.ts`, line 836): looks like the backend's login cookie, but a cookie set from script can't be `HttpOnly` or `__Host-`, and the 100-row table won't fit in 4 KB, so it would need `localStorage` too. 6/10.
+  - C, `sessionStorage`: a new tab is logged out with a fresh table, unlike the real app. 5/10.
+- **Decision 22: the app looks for the API at the backend's own local address, `http://localhost:8000`, by default; this app moves off port 8000 in Step 7, to 5173** (2026-12-25, option A of three, taken in Step 3). One setting, `API_URL`, holds the API's address in every mode, with `http://localhost:8000` as its default: the backend's local address (its `UVICORN_PORT=8000`, `env.example`, line 60; `docker-compose.yml`, line 12). The backend's cloud address (Heroku or Render, say) replaces it once the human maintainer deploys it. A production build made without the setting no longer calls ant-design's demo API (`https://pro-api.ant-design-demo.workers.dev`, upstream's default in `src/app.tsx`): it calls the visitor's own machine, where nothing answers, so it looks broken but sends nothing anywhere (WSEC.D5.DV.J1.A1), and the README says to set it. The fake API answers at the same setting's address, so it moves with it.
+  - **The backend keeps every port it uses** (the human maintainer's words: "The backend takes precedence for any ports that it does use"). Checked on 2026-12-25 in the backend's `env.example`, `docker-compose.yml` and `Makefile`: 8000 the API, 8001 its wiki, 3000 Grafana, 3100 Loki, 5432 Postgres, 5555 Flower, 6379 Redis, 8080 Adminer, 8081 Redis Commander, 8082 Elasticvue, 9090 Prometheus, 9200 Elasticsearch, and 5500 for its coverage pages. Vite's usual port, 5173, is used by none of them, so this app moves there in Step 7, with the Docker, Makefile and Playwright changes Step 7 makes anyway. Until then the app and the fake API share port 8000, so Decision 18's separate addresses in development begin at Step 7.
+  - **For the backend, raised for plan 4 or 7:** its password-reset link defaults to `http://localhost:3000/reset-password` (its `src/app/base/main/config/settings.py`, line 388), which is Grafana's port, not this app's; it should point at this app's address, `http://localhost:5173`.
+  - The options weighed:
+    - A, the backend's own address, and this app moves off 8000 in Step 7: the backend and its docs never change for the frontend's sake; separate addresses in development wait for Step 7. 8/10. Chosen.
+    - B, `http://localhost:8001`, with the backend moved there when the two run together: separate addresses from Step 3, but pairing means changing the backend's port against all its docs, and 8001 turned out to be the backend's wiki. 6/10.
+    - C, upstream's addresses (the app's own in development, ant-design's demo API in production builds): like-for-like, but a production build sends logins to someone else's server unless the operator notices, and the port clash waits for plan 4. 3/10.
+- **Decision 23: our own function puts our layout around the routes when the app starts; `config/routes.ts` stays as upstream wrote it** (2026-12-25, option A of three, taken in Step 4). Umi's layout plugin wraps every route not marked `layout: false` in its layout when the app is built, with a hook only Umi plugins have (`api.addLayouts`, test `route.layout !== false`, `node_modules/@umijs/plugins/dist/layout.js`, line 754). Ours does the same at start-up: `withLayout(routes)` puts every route not marked `layout: false` under one parent route showing our layout; under Umi it runs from Umi's run-time `patchClientRoutes` hook, which hands over the route list just before the first render (`node_modules/@umijs/renderer-react/dist/browser.js`, line 97), and in Step 7 the same function prepares React Router's routes. One rule in one place: a route is in the layout unless marked `layout: false`. The human maintainer's words: "Remember we are systematically replacing UMI using TDD, so this option ideally should be able to replace and successfully emulate the behaviour that Umi produced. TDD should confirm this as far as possible": each behaviour of Umi's layout that ours takes over is pinned by a unit test (FU) against what Umi did, and the safety net's end-to-end tests (FE) stay green.
+  - A, our own function at start-up, `config/routes.ts` untouched: upstream's routes and `layout: false` marks unchanged; the function gets unit tests. 9/10. Chosen.
+  - B, `config/routes.ts` restructured into one parent route for the layout pages: visible in the file, but it rewrites the nesting of upstream's route list (AGENTS.md Clause 10.1(e)), and the `layout: false` marks would mean nothing. 6/10.
+  - C, the whole app wrapped in our layout (Umi's `rootContainer`), the layout deciding from the address whether to show itself: no route changes, but the layout repeats the routing's job and can drift from it. 5/10.
+- **Decision 24: the footer names Vite and React Router where it named Umi and Utoo** (2026-12-26, option A of two, taken in Step 7). Upstream's footer (`src/components/Footer/index.tsx`, lines 96 to 118), on every page inside the layout, links "Umi 4.7.27" to umijs.org and "Utoo 1.5.31" (Umi's bundler) to utoo.land. Umi fills those numbers in at build time (`__UMI_VERSION__` and `__UTOO_VERSION__` in `config/config.ts`'s `define`). With Umi gone, nothing would supply them, and the footer would name tools the app no longer runs on. No test pins the footer; the screenshot comparison shows the change.
+  - A, Vite and React Router in their place: the same look, with "Vite" linking to https://vite.dev and "React Router" to https://reactrouter.com, their versions read from their `package.json` when Vite builds the app, as Umi read its own. True, and stays true through upgrades. 8/10. Chosen.
+  - B, the two links removed: the smallest change, but a shorter footer on every page. 6/10.
+- **Decision 25: upstream's GitHub workflows stay as they are; `package.json`'s scripts point at Vite** (2026-12-26, option A of two, taken in Step 7). Upstream's workflows run beside the required `build-and-test`: CI (lint, tsc, build), coverage, e2e, Preview Build and Deploy to GitHub Pages. None calls Umi itself; they call `package.json`'s scripts (`npm run build`, `npm start`, `npm run lint`, utoo's `ut build`), which call Umi (`max build`, `max dev`). With Umi gone, those scripts would break and every workflow would go red, and no red check may stand before a merge (plan 1's decision of 2026-12-14).
+  - A, the scripts point at Vite, and the workflow files stay unchanged: `start` and `dev` run `vite`, `build` runs `vite build`, `preview` runs `vite preview`. The workflows run the new build as they ran the old, on GitHub's machines too; one that still fails becomes its own decision. The roadmap's "CI for this repository" item still consolidates them later. 8/10. Chosen.
+  - B, the five that repeat `build-and-test` switched off now: fewer checks, but part of the roadmap's CI item pulled forward, and the GitHub Pages demo would stop updating. 6/10.
+- **Decision 26: the end-to-end tests stay at one worker** (2026-12-26, option B of two, the human maintainer's choice, taken in Step 7). Plan 1 ran them one at a time because upstream's fake API remembered one login for the whole server. Since Step 2 the fake API remembers one per browser, so Step 7 measured again on Vite, with `failOnFlakyTests` on. The command, in the test stack:
+
+  ```
+  docker compose -p react-clean-example-test -f docker-compose.yml -f docker-compose.test.yml run --rm -T app playwright test --workers=4
+  ```
+
+  All 51 tests passed three times running, none flaky, in 2.8, 2.6 and 2.6 minutes, against 5.5 minutes for one worker (`logs/plan2-step7-workers-4.log`, `-run2.log`, `-run3.log`). Step 2's measurement under Umi had 2 flaky at four workers.
+  - A, four workers in `make test-docker` and `make test-docker-file`: half the wait on every push and pull request; a test depending on another's state fails the run instead of hiding. 8/10.
+  - B, one worker: nothing changes; the safest order of tests, but the slowest feedback. 6/10. Chosen.
+
+  **Why B:** the measurement ran on an otherwise idle machine. The human maintainer develops the backend at the same time, on the same machine, and its Docker tests run alongside the frontend's. Four browsers and Vite's dev server beside the backend's stack compete for the same CPU and memory, so pages load slower and tests time out now and then; with `failOnFlakyTests` on, each such failure turns the run red. The human maintainer's words: "workers=4 might become a problem because I am also developing the backend right now, its running its own docker tests."
+- **Decision 27: our own `Link` draws nothing without an address, as Umi's did** (2026-12-26, option A of three, taken in Step 7 from the screenshot comparison). On `/dashboard/workplace` the quick-start box showed only its "Add" button under Umi, but six more links (操作一 to 操作六) under Vite. Umi's `Link` draws nothing when it has no address (`@umijs/renderer-react` 4.7.27, `dist/link.js`: `if (!to) return null`, commented "compatible with old code"), and upstream's page gives those six an empty `href`. React Router's `Link` draws them anyway, each pointing at the current page.
+  - A, `src/platform/router/Link.tsx`: React Router's `Link` that draws nothing without an address, pinned by a unit test against Umi's rule; the 8 files that used Umi's `Link` import it. Every page behaves as under Umi, and the rule lives in one place. 8/10. Chosen.
+  - B, only the workplace page given a link that skips empty addresses: the smallest change, but Umi's rule kept in one corner. 6/10.
+  - C, the six links accepted as deliberate: no code, but six dead links on an upstream page. 4/10.
+- **Decision 28: T12 covers every outside host the app loads files from, not only Alibaba's** (2026-12-26, option A of two, taken in Step 7). The decision of 2026-12-17 moved upstream's Alibaba-hosted fonts, logo and pictures into the app (`gw.alipayobjects.com`, `mdn.alipayobjects.com`). Three other hosts were missed when T12 was written: `img.shields.io` and `react.review` (badge pictures on the Welcome page) and `cdn.jsdelivr.net` (the monitor page's world map). Each page that asks someone else's server for a file tells it the visitor's address (POPIA s72), needs a looser content security policy, and fails offline. Every file copied into this public repository has its licence checked at the source first; one that may not be redistributed is replaced or removed instead.
+  - A, every outside host: the app serves its own files, with no exceptions, and the no-internet end-to-end test proves no page asks an outside server for anything. 9/10. Chosen.
+  - B, Alibaba only, as T12 was written, the other three recorded as a new threat for later: a smaller step, but the app still contacts three outside services. 6/10.
+
+  **Licences, read 2026-12-26 at their sources:**
+  - **The world map** (`world-atlas` 2, `countries-110m.json`) may be copied. Its licence is ISC, "Copyright 2013-2019 Michael Bostock", and the notice must "appear in all copies" (https://github.com/topojson/world-atlas/blob/master/LICENSE). Its data is Natural Earth's: "All versions of Natural Earth raster + vector map data found on this website are in the public domain" (https://www.naturalearthdata.com/about/terms-of-use/).
+  - **AlibabaSans, the font:** no licence found. https://www.alibabafonts.com/ shows nothing readable without running its JavaScript. To be treated as unlicensed until a licence is found.
+  - **Ant Design's pictures on Alibaba's servers** (the logo, avatars, card pictures, backgrounds, notice icons): no licence found.
+    - Upstream's MIT licence grants "the Software" and its "associated documentation files" (https://github.com/ant-design/ant-design-pro/blob/master/LICENSE), and these files aren't in the repository.
+    - https://ant.design/docs/resources states no terms.
+    - Upstream's one licensing discussion, "Ant Pro Licensing" (https://github.com/ant-design/ant-design-pro/discussions/8095), has no answer.
+    - Some of the pictures are other companies' logos (Alipay, Angular, React, Vue, Bootstrap).
+  - **The badges** (`img.shields.io`, `react.review`): no stated terms for the pictures. Shields.io's code is MIT and Apache-2.0 (https://github.com/badges/shields), and its privacy policy says it is "non-tracking and privacy-respecting" (https://shields.io/privacy). They are drawn live (star counts), so a saved copy would show stale numbers.
+  - Not files, so outside this decision and Decision 29: the chatbot's AI service (`api.x.ant.design`, set by `CHAT_API_URL`), which belongs on WSEC.D5.DV.J1.A1's list of outside services; and upstream's `src/service-worker.js`, which nothing registers.
+- **Decision 29: plan 2 moves only the files it may copy; the unlicensed ones get a plan of their own** (2026-12-26, option C of three, taken in Step 7). Decision 28's licence check left two files that may be copied: the world map (ISC and public domain) and upstream's own `public/logo.svg`, which is in the repository under MIT. No licence was found for the AlibabaSans font, Ant Design's pictures on Alibaba's servers, or the live badges. Copying those would redistribute someone else's work, so they must be replaced, removed or left where they are. Most appear only in upstream's demo pages and fake data, and no end-to-end test depends on them (the tests block the internet).
+  - A, replaced in plan 2 with licence-free ones: the system font stack, `public/logo.svg`, antd's `Avatar` with initials or an icon, decorative pictures removed, badges as plain text links, the map copied. No outside request and no licence doubt, but about 15 files and every screenshot change in this plan. 9/10.
+  - B, left hosted by Alibaba, T12 accepted for them until a licence is found: little work, but Decision 28's rule gets exceptions and each page still tells Alibaba its visitor's address. 4/10.
+  - C, plan 2 moves the map and the logo, and the unlicensed files get their own small plan, with the font and their replacements as its decisions: plan 2 closes sooner, and the end is A's, one plan later, the outside requests staying until then. 7/10. Chosen.
+  - The font was moved after all, by Decision 30.
+- **Decision 30: the AlibabaSans font is copied into the app now; its licence is settled later** (2026-12-26, the human maintainer's call, made after Step 7). The human maintainer's reason: the app shouldn't depend on Alibaba's servers for its look ("if Alibaba switches off their servers, then we can't get those fonts"), and a local copy can always be updated, as with a downloaded Bootstrap stylesheet. Their words on the licence: "we'll sort out the licensing issues later". Only the font moves; Ant Design's pictures and the badges stay with Decision 29's plan.
+  - What it costs: no licence for the font was found (Decision 28), and this repository is public, so a commit puts the files where anyone can download them, which is redistribution. A private fork wouldn't redistribute them. The licence question goes to the unlicensed files' own plan, which may still replace the font.
+  - What was found: upstream's five `@font-face` rules point at three files, not five. The 500, 600 and 700 addresses all name one asset (`A*E_cxRbMlZqUAAAAAQuAAAAgAegCCAQ`), and the downloads are byte for byte the same, the Medium weight. Three files are copied, and the three rules share the Medium file, so the app looks as it did. No stylesheet was fetched from outside: the rules were always in `src/global.less`.
 
 ## Proposed Changes
 
-The order is Decision 9's: Umi's parts come off one at a time while the app still runs on Umi, and the build and the router go last. Every step ends with `make test-docker` green (Vitest, then the end-to-end tests), so each step could be committed on its own. A step writes its tests first (RED), then its code (GREEN), AGENTS.md 2.1. The safety net's end-to-end tests (FE) in `e2e/safety-net/` are the acceptance tests of every step: none is weakened to make a step pass, and the only one this plan changes on purpose is the 403 text (Step 6).
+The order is Decision 9's: Umi's parts come off one at a time while the app still runs on Umi, and the build and the router go last. Every step ends with `make test-docker` green (Vitest, then the end-to-end tests), so each step could be committed on its own. A step writes its tests first (RED), then its code (GREEN), AGENTS.md 2.1. The safety net's end-to-end tests (FE) in `e2e/safety-net/` are the acceptance tests of every step: none is weakened to make a step pass, and the only one this plan changes on purpose is the 403 text (Step 4).
 
 Each step switches one Umi feature off in `config/config.ts` (an upstream touch, under this plan's exception, AGENTS.md 3.1), and moves the files that imported that feature from `@umijs/max` to our own code in `src/platform/` (Decision 10).
 
@@ -112,9 +185,35 @@ Each step switches one Umi feature off in `config/config.ts` (an upstream touch,
 
 Settles two things the steps rely on, before any of them starts. Nothing from it is committed except its results, written into this plan.
 - **Each Umi feature can be switched off on its own** (`mock`, `request`, `initialState` with `model`, `locale`, `layout`, `access`), with the app still starting and the safety net still meaningful. If one can't, the steps are reordered here, as a decision.
-- **The new versions work together:** one page from `src/pages/` built and shown by Vite with React 19, antd 6, ProComponents 3 (ProLayout), React Router 7 and Tailwind, in the Docker image.
+- **The new versions work together:** one page from `src/pages/` built and shown by Vite with React 19, antd 6, ProComponents 3 (ProLayout), React Router 8 and Tailwind, in the Docker image.
 - **MSW and Playwright together:** how the safety net's request blocking (`e2e/safety-net/fixtures.ts`, `context.route`) treats requests answered by MSW's service worker, read in Playwright's documentation first, then tried.
+- **The generator in its own folder (Decision 20):** openapi-typescript, with its own TypeScript 5.9.3, turns `config/oneapi.json` (OpenAPI 3.0) and the backend's schema (3.1) into types our TypeScript 7 accepts.
 - **Where:** a throwaway folder in `ai_research/plan2/`, git-ignored.
+
+**Results, 2026-12-18: switching Umi's features off.** A copy of the project in `ai_research/plan2/trial-umi/` had its `config/config.ts` replaced by `defineConfig({ ...base, <feature>: false, … })`, switching features off cumulatively in the steps' order; each variant ran `max setup` then `tsc --noEmit` in the app's image. Command, run from the project folder: `bash ai_research/plan2/umi-trial.sh ai_research/plan2/trial-umi logs` (the script and its logs, `logs/plan2-step0-umi-*.log`, are git-ignored).
+- **Every variant generated cleanly** (`setup_exit=0`), and no type error was ever in Umi's own generated code (`src/.umi/`).
+- **The type errors were only in our files that import the switched-off feature,** the files each step already plans to change: `mock: false` gave none; `request: false` added the 13 `service.ts` files, `src/services/ant-design-pro/`, `src/requestErrorConfig.ts` and `src/app.tsx`; `initialState`, `model` and `access` off added `src/app.tsx`, `src/pages/Welcome.tsx`, `src/pages/user/login/index.tsx` and `src/components/RightContent/AvatarDropdown.tsx`; `locale: false` added 12 more files (such as `LangDropdown.tsx`, `src/pages/table-list/`, `ErrorBoundary`); `layout: false` added 8 errors in `src/app.tsx`.
+- **But Umi's layout quietly loses what it depends on.** With `model` and `access` off, Umi regenerates its layout with `const useModel = null;` and `const useAccessMarkedRoutes = (r) => r;` (`logs/plan2-step0-umi-v4-layout.log`): while Umi's layout still runs, it would get no logged-in user (so `src/app.tsx`'s page-change rule, `if (!initialState?.currentUser …)`, would send every visit to the login page) and would apply no access rule (the admin menu shown to everyone, no 403). With `locale` off, it drops `useIntl`, so the menu's labels lose their translations. The first draft's steps 4 and 5 couldn't switch these off while Umi's layout ran, so the order was decided again: our layout first (Decision 19).
+- **Not yet tried:** Vite with React Router (8, Decision 2), Tailwind's Vite plugin and MSW, which need packages the image doesn't have (it has Vite 7.3.6 and `@vitejs/plugin-react` 5.2.0, through Umi's `@umijs/bundler-vite`, not Vitest as first written; it lacks `msw`, `react-router` 8, `@tailwindcss/vite` and `openapi-typescript`). Playwright's documentation says a request the service worker itself makes "is reported through the BrowserContext object" and "browserContext.route() sees the request" (https://playwright.dev/docs/service-workers, "Network Events and Routing"), so the safety net's blocking should still catch an outside request MSW passes through; tried once MSW is installed.
+- **Versions, checked on 2026-12-18** in the app's image (`logs/plan2-step0-versions.log`; `npm view <package> version`, `npm ls`):
+  - React Router 8 has been out since 2026-06-17 (8.5.5 now; it needs React 19.2.7 or later and Node 22.22 or later); 7 is still patched (7.18.8, 2026-12-16). Decision 2 named 7, written before this was checked.
+  - Vite 8 has been out since 2026-03-12 (8.4.4 now); the image's Vite 7.3.6 comes with Umi's `@umijs/bundler-vite`, and `@vitejs/plugin-react` 6 needs Vite 8. Vitest 5.0.5 accepts Vite 6, 7 or 8.
+  - MSW 3.0.11, `@tailwindcss/vite` 4.3.5 (accepts Vite 5 to 8).
+  - **openapi-typescript 7.13.0 can't run on our TypeScript.** It builds the types with TypeScript's compiler functions (`ts.factory` 456 times, `ts.createPrinter`, in its `dist/lib/`), and asks for TypeScript 5 (`"typescript": "^5.x"`). We run TypeScript 7.0.2, the rewrite in Go, whose package has neither (`typeof ts.factory` is `undefined`); its functions are under `typescript/unstable/*`. One package already gets its own TypeScript 5.9.3 beside ours (`react-doctor`, `npm ls typescript`), because it lists TypeScript as an ordinary dependency; openapi-typescript lists it as a peer dependency, which this project's `.npmrc` (`legacy-peer-deps=true`, upstream's) tells npm never to install. Resolved in a scratch folder with only `typescript` 7.0.2 and `openapi-typescript` 7.13.0 (`npm install --package-lock-only --legacy-peer-deps`, in the app's image; `logs/plan2-step0-openapi-ts-npm.log`): npm installs it without a complaint and hands it our TypeScript 7.0.2, with or without an `overrides` entry asking for 5.9.3, so the generator would install cleanly and then fail when run. Without `legacy-peer-deps` npm refuses both (`ERESOLVE`). The AI agent missed this when Decision 7 was taken.
+
+**Results, 2026-12-18: the generator in its own folder (Decision 20).** In `ai_research/plan2/trial-openapi/`, `openapi-typescript` 7.13.0 and `typescript` 5.9.3 installed as ordinary dependencies (`docker compose -p react-clean-example run --rm --no-deps -T -w /workspace/app/ai_research/plan2/trial-openapi app npm install --save-exact --no-audit --no-fund openapi-typescript@7.13.0 typescript@5.9.3`; 33 packages). The backend's schema was exported from its own code, `make_app().openapi()` with `env.example`'s settings, OpenAPI 3.1.0 with 23 paths (the backend has no saved copy). Log: `logs/plan2-step0-openapi-trial.log`.
+- `./node_modules/.bin/openapi-typescript ../../../config/oneapi.json -o upstream-api.d.ts`: exit 0, 513 lines, from upstream's OpenAPI 3.0.1.
+- `./node_modules/.bin/openapi-typescript backend-openapi.json -o backend-api.d.ts`: exit 0, 3,469 lines, the backend's 23 paths (the CSRF token route among them, `/api/v1/account/csrf-token/`).
+- Our TypeScript 7.0.2 accepts both: `/workspace/node_modules/.bin/tsc --ignoreConfig --noEmit --strict --target es2022 --module esnext --moduleResolution bundler upstream-api.d.ts backend-api.d.ts` exited 0. (`--ignoreConfig`: without it, TypeScript 7 refuses files named on the command line when a `tsconfig.json` is present, error TS5112.)
+- So Decision 20 works as written. Step 3 generates from `config/oneapi.json` only; once the types come from the backend (plan 4), the backend needs a way to save its schema to a file (a backend change, raised there), or the `make` target reads it from the running backend's `/openapi.json`.
+
+**Results, 2026-12-18: Vite, React Router 8, ProLayout, Tailwind and MSW together.** In `ai_research/plan2/trial-vite/`, only the five missing packages were installed (`docker compose -p react-clean-example run --rm --no-deps -T -w /workspace/app/ai_research/plan2/trial-vite app npm install --save-exact --legacy-peer-deps --no-audit --no-fund vite@8.4.4 @vitejs/plugin-react@6.3.1 react-router@8.5.5 @tailwindcss/vite@4.3.5 msw@3.0.11`; 84 packages, no second React); React, antd, ProComponents and Tailwind came from the image. A small app (`vite.config.ts`, `src/main.tsx`, `src/mocks.ts`) showed upstream's `src/pages/result/success` and `src/pages/result/fail`, unchanged, each loading on its first visit (`lazy`), inside ProLayout with React Router's `Link` for menu items, `tailwind.css` imported, and MSW started before the first render. A script, `probe.mjs`, drove it in Chromium with the safety net's rule (`context.route` aborting anything not on `127.0.0.1`). Commands, run inside the trial folder in the app's image: `./node_modules/.bin/msw init public --save false`, `./node_modules/.bin/vite` (in the background), `node probe.mjs`, then `./node_modules/.bin/vite build --outDir /tmp/dist`. Logs: `logs/plan2-step0-vite-trial.log` and `logs/plan2-step0-vite-trial-2.log`.
+- **It all works together:** Vite 8.4.4 ready in 445 ms; the success page's title showed; the menu's `Link` went to `/result/fail` and its title showed; Tailwind's `p-4 text-red-600` gave 16px of padding and its red; the production build passed (1.92 s; a warning that one chunk is over 500 kB, for the production-build roadmap item).
+- **MSW answers inside the browser:** the service worker controlled the page and `/api/currentUser` came back from the handler.
+- **The safety net's blocking still works with MSW:** the page's `fetch('https://example.org/trial-outside')`, which MSW passes through, was caught by `context.route` and aborted (`Failed to fetch`); the only console error was that blocked request. This is the behaviour Playwright's documentation describes (above), now seen.
+- **The first run said the fail page's title wasn't shown:** the probe checked before the lazily loaded page arrived; with a wait, it showed. The end-to-end tests already wait.
+- **For Step 7:** `@tailwindcss/vite` 4.3.5 brings `tailwindcss` 4.3.5, while the app pins 4.3.3; the two are pinned to one version when installed. Vite needs `server.fs.allow` only because the image keeps `node_modules` outside the app's folder.
+- Step 0 is done: no step needs reordering beyond Decision 19.
 
 ### Step 1: pin more behaviour on Umi first
 
@@ -127,10 +226,26 @@ Stories: WFND.D4.DV.J4.A1 and A2 (the safety net). Behaviour the inventory found
   - logging out from the avatar menu returns to the login page, and a protected page then sends me there too, with `?redirect=`.
 - **Production files:** none.
 
+**Results, 2026-12-18.** Umi's behaviour was first watched in a throwaway script, `ai_research/plan2/scout/scout.mjs`, run against `npm start` inside the test stack's container (`logs/plan2-step1-scout.log` to `-4.log`), so the tests pin what Umi does rather than what it was guessed to do. What it showed:
+- **The first language is the browser's own, matched exactly:** `en-US` gets English and `pt-BR` Portuguese, but `de-DE`, `fr-FR` and even `en-GB` get Chinese, Umi's default (`locale.default: 'zh-CN'`, `config/config.ts`). Plan 8 changes this on purpose.
+- **Switching language from the header** changes the text at once, without a reload, saves the choice in the browser (`umi_locale`) and keeps it across a reload.
+- **Each page's title** is "<menu name> - Ant Design Pro" in the page's language, set once the page has loaded (a first visit can show plain "Ant Design Pro" for a moment), and plain "Ant Design Pro" where the page has no menu name (`/user/register`, `/user/register-result`, an unknown address).
+- **The settings drawer** opens from the avatar menu's 主题设置 ("theme settings") as a "Page style setting" panel; the layout starts as `mix`.
+- **Logging out was already pinned** by `e2e/safety-net/shell.spec.ts` ("a logged-out visit to a page goes to the login page", plan 1), so no new test was written for it.
+
+The tests (FE), each passing at once, as pins of what exists should (AGENTS.md 2.1):
+- `e2e/safety-net/languages.spec.ts` (new, WFND.D4.DV.J4.A2): 5 browser languages and the login page's language each gets; switching from the header, with no reload, kept after a reload. `make test-docker-file path=e2e/safety-net/languages.spec.ts`: `6 passed (49.2s)`, `WFND.D4.DV.J4.A2: 6/6 (FE)` (`logs/plan2-step1-languages.log`).
+- `e2e/safety-net/titles.spec.ts` (new, WFND.D4.DV.J4.A1): the titles of the 3 pages before logging in and the 25 inside the layout. `make test-docker-file path=e2e/safety-net/titles.spec.ts`: `2 passed (1.2m)`, `WFND.D4.DV.J4.A1: 2/2 (FE)` (`logs/plan2-step1-titles.log`).
+- `e2e/safety-net/shell.spec.ts` (one test added, WFND.D4.DV.J4.A2): the avatar menu opens the settings drawer, and choosing the side menu turns ProLayout's `mix` layout into `side` (ProLayout's own classes, which stay after plan 2). `make test-docker-file path=e2e/safety-net/shell.spec.ts`: `7 passed (1.5m)`, `WFND.D4.DV.J4.A2: 7/7 (FE)` (`logs/plan2-step1-shell.log`).
+- `make check`: exit 0, with the 2 Biome warnings and 47 `antd lint` messages that were there before (`logs/plan2-step1-make-check.log`); `make format-check path="e2e/safety-net/languages.spec.ts e2e/safety-net/titles.spec.ts e2e/safety-net/shell.spec.ts"`: `Checked 3 files … No fixes applied.`
+- `make test-docker`: exit 0; Vitest `54 passed (54)`; Playwright `47 passed (4.9m)`, none flaky; `WFND.D4.DV.J4.A1: 31/31 (FE)`, `WFND.D4.DV.J4.A2: 13/13 (FE)`, `WFND.D4.DV.J4.A3: 2/2 (FE)`, 2 untagged (upstream's `e2e/login.spec.ts`) (`logs/plan2-step1-test-docker.log`).
+
 ### Step 2: the fake API becomes MSW
 
 Decision 8. Every later step's tests lean on the fake API, so it moves first.
-- **Tests first:** unit tests (FU) for the fake API's own state where it has rules (the login it remembers, per browser); the safety net is the proof that every page gets the same answers.
+- **Tests first:** an end-to-end test (FE) that two browsers logged in as different people each stay who they are, RED on Umi, whose fake API remembers one login for the whole server; the safety net is the proof that every page gets the same answers. The fake API's handlers get no tests of their own (AGENTS.md 2.1: fake-API handlers are test support, written directly; this line first asked for unit tests of them, corrected on 2026-12-18).
+- **Found before writing it (2026-12-18):** MSW's handlers run inside the page, so what they remember starts again on every page load, and each browser has its own. In the Step 0 trial, a handler counting its calls in a module variable answered `1`, `2`, then `1` after a reload, `1` after going to another address, and `1` in a second browser (`ai_research/plan2/trial-vite/probe-memory.mjs`, run with the trial's `vite` in the background; `logs/plan2-step2-msw-memory.log`). Umi's fake API keeps two things in its server's memory: who is logged in (`access`, `mock/user.ts`, line 11) and the rules table, which can be added to and deleted from (`mock/listTableList.ts`, line 33). No safety-net test changes the table. Where the fake API keeps them is Decision 21.
+- **RED, 2026-12-18:** "two browsers logged in as different people each stay who they are" (`e2e/safety-net/shell.spec.ts`, WFND.D4.DV.J4.A2), with the safety net's no-internet rule moved into `blockInternet()` in `e2e/safety-net/fixtures.ts` so a second browser gets it too. `make test-docker-file path=e2e/safety-net/shell.spec.ts`: exit 2, `7 passed`, the new test failed on both tries for the expected reason: after `user` logged in in the second browser, the first, logged in as `admin`, no longer saw the Admin menu item (`getByRole('menuitem', { name: 'Admin' })`, `element(s) not found`), since Umi's fake API keeps one login for the whole server (`logs/plan2-step2-red.log`).
 - **Then:**
   - `src/platform/mocks/`: MSW's browser setup, and one handler file per area, rewritten from the 6 files in `mock/` and the 13 `_mock.ts` files beside the pages, with the same answers;
   - the app starts MSW before it renders, in development and in the test stack only, never in a production build;
@@ -138,47 +253,160 @@ Decision 8. Every later step's tests lean on the fake API, so it moves first.
   - Vitest's setup (`tests/setupTests.ts`) serves the same handlers to unit and integration tests that need the API.
 - **Measured here:** whether each browser's own login lets the end-to-end tests run with more than one worker (`--workers=1` today); the result, and any change, is recorded as a decision.
 
+**Results, 2026-12-18 to 2026-12-25.**
+- **A small piece of production code first, with its own RED:** when MSW may start. `src/platform/mocks/enabled.ts`'s `isMockingEnabled` is on only in development and off with `MOCK=none`, so a production build never starts the fake API; 4 unit tests (FU) in `src/platform/mocks/enabled.test.ts`. RED: `make test-file path=src/platform/mocks/enabled.test.ts`, exit 2, `Failed to resolve import "./enabled"` (`logs/plan2-step2-enabled-red.log`). GREEN: the same command, `4 passed` (`logs/plan2-step2-enabled-green.log`).
+- **The fake API in MSW's form** (test support, written directly, AGENTS.md Clause 8.4): `src/platform/mocks/handlers/` (`user.ts`, `rules.ts`, `lists.ts`, `account.ts`, `forms.ts`, `profile.ts`, `notices.ts`, `dashboard.ts`), 35 handlers (first written here as "37 addresses", a miscount corrected in Step 3) for upstream's 19 fake-API files, with the same answers; `data.ts` (copied from `mock/utils.ts`), `memory.ts` (`localStorage`, under keys starting `fake-api:`, Decision 21), `handlers.ts` (the list) and `browser.ts` (`startFakeApi()`, MSW's `setupWorker`). Two things carried over on purpose: upstream's preview-site switch (`ANT_DESIGN_PRO_ONLY_DO_NOT_USE_IN_YOUR_PRODUCTION`, which logged everyone in as admin on ant-design's own site) isn't, and the analysis and workplace dashboards' identical chart code is written once, each still with its own random numbers.
+- **MSW 3 renamed an option:** unmatched requests are now set with `onUnhandledFrame`, not MSW 2's `onUnhandledRequest` (`msw/src/core/shared-options.ts`, line 15); tsc caught it (`TS2353`). Step 0's trial had passed the old name, which MSW silently ignored.
+- **Wiring:** `src/app.tsx` gains Umi's `render` hook (`node_modules/@umijs/preset-umi/templates/umi.tpl`: Umi calls it with its own render), which starts the fake API before the first render when `isMockingEnabled` says so, loading MSW only then; `config/config.ts` passes `MOCK` to the app (`define`) and switches Umi's own fake API off (`mock: false`, upstream's setting kept in a comment). `msw` 3.0.11 is pinned in `devDependencies`, and `public/mockServiceWorker.js` was written by `msw init public --save false`, never by hand. Vitest's setup serving the handlers to unit tests is left until a unit or integration test needs the API (none does yet, AGENTS.md Clause 7.1).
+- **GREEN:** `make test-docker-file path=e2e/safety-net/shell.spec.ts`: `8 passed (1.9m)`, the two-browser test included (`logs/plan2-step2-green-shell.log`). With Umi's fake API off, only MSW could have answered those logins.
+- **The safety net caught one change, and one end-to-end test changed with it:** the first full run failed only the chatbot test (`logs/plan2-step2-test-docker.log`). Its fake answer for the outside AI service was on `page.route()`, but MSW's service worker now makes the page's outside calls itself, and Playwright shows a service worker's own requests to `context.route()` only (https://playwright.dev/docs/service-workers, "Network Events and Routing"), so the fixture's block caught the call first. The fake moved to `context.route()`, registered after the fixture's, so Playwright asks it first (https://playwright.dev/docs/api/class-browsercontext#browser-context-route); what the test checks didn't change. `e2e/safety-net/fixtures.ts`'s comment says the same. `make test-docker-file path=e2e/safety-net/chatbot.spec.ts`: `1 passed (47.6s)` (`logs/plan2-step2-chatbot.log`).
+- `make format-check path="src/platform src/app.tsx config/config.ts e2e/safety-net/shell.spec.ts e2e/safety-net/chatbot.spec.ts e2e/safety-net/fixtures.ts"`: `Checked 19 files … No fixes applied.` (`logs/plan2-step2-format-check.log`); `make check`: exit 0, Vitest `58 passed (58)` (`logs/plan2-step2-make-check-2.log`).
+- **End of step:** `make test-docker`: exit 0; Vitest `58 passed (58)`; Playwright `48 passed (5.8m)`, none flaky; `WFND.D4.DV.J4.A1: 31/31 (FE)`, `WFND.D4.DV.J4.A2: 14/14 (FE)`, `WFND.D4.DV.J4.A3: 2/2 (FE)`, 2 untagged (upstream's `e2e/login.spec.ts`) (`logs/plan2-step2-test-docker-2.log`).
+- **Measured: more than one worker.** `docker compose -p react-clean-example-test -f docker-compose.yml -f docker-compose.test.yml run --rm -T --build app playwright test --workers=4`: exit 0, `46 passed`, `2 flaky`, `4.8m` (`logs/plan2-step2-workers4.log`). Both flaky tests are upstream's `e2e/login.spec.ts`, whose 30-second wait for the login page ran out while Umi's dev server compiled pages for four browsers at once. So each browser's own login makes parallel runs possible, but under Umi's compile-on-first-visit dev server they are barely faster (4.8 against 5.8 minutes) and less steady. Nothing changes: `--workers=1` stays, and the measurement is repeated in Step 7, on Vite.
+
 ### Step 3: our `request`, and the API types
 
 Decisions 6 and 7.
+- **Found before writing it (2026-12-25):**
+  - **MSW answers at another address, with credentials, and no CORS check blocks it.** In the Step 0 trial, a page at `http://127.0.0.1:5173` sent `fetch` (`credentials: 'include'`) and `XMLHttpRequest` (`withCredentials`, what axios uses) requests to `http://localhost:8001`, where nothing listens, including a JSON `POST`; MSW's handlers for that address answered all three, without CORS headers, and the console showed no error (`ai_research/plan2/trial-vite/probe-cross-origin.mjs`, run with the trial's `vite` in the background; `logs/plan2-step3-msw-cross-origin.log`). So Decision 18's separate addresses in development work with the fake API.
+  - **Today's API address:** `src/app.tsx` sets axios's `baseURL` to `''` in development (the app's own address, where Umi's fake API answered) and to `https://pro-api.ant-design-demo.workers.dev` in a production build: ant-design's own demo API, the Cloudflare worker in upstream's `cloudflare-worker/` folder.
+  - **The backend and this frontend both default to port 8000** on the developer's machine (the backend's `UVICORN_PORT=8000` in its `env.example`, ours `APP_PORT=8000`), so they can't run side by side as they stand. Where the app looks for the API by default is Decision 22.
 - **Tests first:** `src/requestErrorConfig.test.ts`'s 16 tests (FU) move with the error handling to `src/platform/request.test.ts`, unchanged in what they expect; new tests (FU) for the API's address coming from a setting, and for credentials being sent (Decision 18).
 - **Then:**
   - `src/platform/request.ts`: an axios client with Umi's call shape (`request<T>(url, options)`), the error handling from `src/requestErrorConfig.ts`, a `success: false` answer treated as an error, the API's address from a setting (`withCredentials` on);
-  - openapi-typescript writes the API types from `config/oneapi.json` into one generated file, by a `make` target, never by hand (AGENTS.md 4.7);
+  - openapi-typescript writes the API types from `config/oneapi.json` into one generated file, by a `make` target, never by hand (AGENTS.md 4.7); it runs from `tools/openapi-types/`, with its own TypeScript 5.9.3, which the `Dockerfile` installs (Decision 20);
   - the functions in `src/services/ant-design-pro/` (such as `currentUser()`, `login()`) become hand-written application code over our `request`, keeping their names, so the 8 files that import them don't change;
   - the 13 `service.ts` files beside the pages import `request` from `src/platform/request.ts`;
   - Umi's `request` and its OpenAPI plugin switched off.
 
-### Step 4: the logged-in user and the layout settings
+**Results so far, 2026-12-25: our `request`.**
+- **RED:** `src/platform/request.test.ts` (FU): upstream's 16 tests from `src/requestErrorConfig.test.ts`, unchanged in what they expect, and 6 new ones: requests go to the API's address with the browser's credentials (Decisions 18 and 22), resolve with the body as Umi's did, treat `success: false` as an error and show its message, stay silent with `skipErrorHandler`, and `API_URL` overrides the backend's local address. `make test-file path=src/platform/request.test.ts`: exit 2, `Failed to resolve import "./request"` (`logs/plan2-step3-request-red.log`).
+- **GREEN:** `src/platform/request.ts`: an axios client (`baseURL` from `API_URL`, else `http://localhost:8000`; `withCredentials: true`) with Umi's call shape and upstream's error handling moved across unchanged. Only what the app uses is rebuilt: `skipErrorHandler` (`src/app.tsx`); Umi's `getResponse`, per-call interceptors and `useRequest` are used nowhere. The first run failed 4 tests with `process is not defined`: Vitest's browser has no `process`, so `vitest.config.ts` now swaps `process.env.API_URL` as `config/config.ts`'s `define` does for the app (an unset one becomes `''`). Then `make test-file path=src/platform/request.test.ts`: `22 passed` (`logs/plan2-step3-request-green.log`).
+- **Every caller moved, file by file** (the list in `logs/plan2-step3-request-importers.txt`): the 16 `service.ts` files beside the pages and `src/services/ant-design-pro/api.ts` and `login.ts` import `request` from `@/platform/request`; `api.ts` and `login.ts` say they are ordinary code now (Decision 7); `src/pages/account/settings/service.test.ts` mocks our `request` instead of Umi's. `src/app.tsx` loses Umi's `request` settings (ant-design's demo API included, Decision 22); `config/config.ts` sets `request: false`, drops `@umijs/max-plugin-openapi` and its `openAPI` entry (upstream's settings kept in comments), and passes `API_URL` through `define`. `src/requestErrorConfig.ts` and its test are deleted, their contents moved. `make check`: exit 0, `64 passed` (`logs/plan2-step3-make-check.log`).
+- **A break the safety net would have missed, caught with a new test:** the README tells a person to open `http://127.0.0.1:8000`, the end-to-end tests use `http://localhost:8000`, and a browser counts the two as different addresses. With `request` sending to `http://localhost:8000`, MSW's handlers, written as bare `/api/...` paths that only match the page's own address, no longer answered a page at `127.0.0.1`. RED: `e2e/safety-net/address.spec.ts` (FE, WFND.D1.DV.J1.A1, which says the app is at `http://127.0.0.1:8000` and logging in as `admin` works), `make test-docker-file path=e2e/safety-net/address.spec.ts`: exit 2, the login stayed on `http://127.0.0.1:8000/user/login` (`logs/plan2-step3-address-red.log`). GREEN: `src/platform/mocks/api.ts`, MSW's `http.get`, `post` and `all` with the API's address (`API_URL`) in front of each path, so the fake API answers where `request` sends (Decision 22); each handler file imports `api` and `http.` became `api.`, 35 handlers in all (the "37 addresses" written in Step 2 was a miscount). The same command: `1 passed (36.7s)`, `WFND.D1.DV.J1.A1: 1/1 (FE)` (`logs/plan2-step3-address-green.log`).
+- **The safety net caught one more effect of the service worker, and one end-to-end test changed with it:** the full run failed only the no-internet test (`logs/plan2-step3-test-docker.log`): the Alibaba font request still failed, but the page saw `net::ERR_FAILED`, not the block's `net::ERR_INTERNET_DISCONNECTED`. Once MSW's worker controls the page, it makes the page's outside requests itself; the block aborts the worker's request, and the page only learns that its own failed. Which one the page sees depends on whether the font loads before or after the worker takes control (before, in Step 2's runs). `e2e/safety-net/internet.spec.ts` now waits, on the browser context, which reports a service worker's own requests (https://playwright.dev/docs/service-workers, "Network Events and Routing"), for a font request that failed with the block's exact error, so only the block can still make it pass. `make test-docker-file path=e2e/safety-net/internet.spec.ts`: `1 passed (28.5s)` (`logs/plan2-step3-internet.log`).
+- `make format-check` on the 39 files touched: `No fixes applied.` (`logs/plan2-step3-format-check.log`).
+- `make test-docker`: exit 0; Vitest `64 passed (64)`; Playwright `49 passed (5.8m)`, none flaky; `WFND.D1.DV.J1.A1: 1/1 (FE)`, `WFND.D4.DV.J4.A1: 31/31 (FE)`, `WFND.D4.DV.J4.A2: 14/14 (FE)`, `WFND.D4.DV.J4.A3: 2/2 (FE)`, 2 untagged (`logs/plan2-step3-test-docker-2.log`).
+- **Known gap:** upstream's `biome.json` leaves `src/services/` out of Biome entirely (`"!**/src/services"`), because it held only generated code; the hand-written functions there now go unlinted until plan 3 places them.
 
-Decision 5.
-- **Tests first:** unit tests (FU) for `useCurrentUser()` (fetched once, refetched after login, cleared at logout) and `useLayoutSettings()`; `src/access.test.ts`'s 5 tests keep passing as `src/access.ts` reads the user from the new hook.
-- **Then:**
-  - `src/platform/auth/`: the logged-in user as a TanStack Query query, with `useCurrentUser()`, the login and logout actions, and the "not logged in → login page with `?redirect=`" rule in one place (the inventory found it in three);
-  - `src/platform/layout/settings.tsx`: a context for the layout settings and the settings drawer;
-  - `src/pages/Welcome.tsx`, `src/pages/user/login/index.tsx`, `src/components/RightContent/AvatarDropdown.tsx` and `src/app.tsx` move off `useModel('@@initialState')`;
-  - Umi's `initialState`, `model` and `access` switched off.
 
-### Step 5: the languages wrapper
+**Results, 2026-12-25: the API's types, and the end of Step 3.** Run by the AI agent at the human maintainer's word ("Run those commands, including the make commands").
+- **axios is the project's own dependency,** pinned at 1.20.0, the version today's requests already ran on (it reached the app only through `@umijs/plugins`): `docker compose -p react-clean-example run --rm --no-deps -T app npm install --package-lock-only --save-exact --no-audit --no-fund axios@1.20.0` (`logs/plan2-step3-install-axios.log`).
+- **The generator's folder** (Decision 20): `tools/openapi-types/package.json` (`openapi-typescript` 7.13.0, `typescript` 5.9.3) and its lock file, `docker compose -p react-clean-example run --rm --no-deps -T -w /workspace/app/tools/openapi-types app npm install --package-lock-only --no-audit --no-fund` (33 packages, `logs/plan2-step3-install-openapi-types.log`); the `Dockerfile` installs it into `/workspace/tools/openapi-types` (`npm ci --prefix`), with its two files let through `.dockerignore`; `make api-types` runs it.
+- **The types, generated:** `make api-types`: the image rebuilt, then `🚀 config/oneapi.json → src/services/ant-design-pro/schema.generated.d.ts`, 513 lines (`logs/plan2-step3-api-types.log`). `src/services/ant-design-pro/typings.d.ts` is now hand-written: it gives each generated type its old name (`API.CurrentUser = …components['schemas']['CurrentUser']` and so on), so no file using them changed (Decision 7). Every type matched field for field except `NoticeIconItemType`: upstream's schema lists its three values but also gives the string an empty `"properties"`, so openapi-typescript writes `string` where upstream's generator wrote `'notification' | 'message' | 'event'`; nothing in the app reads it.
+- **The type check holds, and the names are real types, not `any`:** `make check`: exit 0, `64 passed` (`logs/plan2-step3-make-check-types.log`); and a throwaway file giving `API.CurrentUser` a number for `name`, checked with `tsc --ignoreConfig --noEmit --strict --target es2022 --module esnext --moduleResolution bundler ai_research/plan2/types-probe/probe.ts src/services/ant-design-pro/typings.d.ts`, was refused, `TS2322: Type 'number' is not assignable to type 'string'` (`logs/plan2-step3-types-probe.log`). Changing a type needs no invented test (AGENTS.md Clause 8.1(c)); the type check is its test.
+- **End of step:** `make test-docker`: exit 0; Vitest `64 passed (64)`; Playwright `48 passed`, `1 flaky` (`6.4m`); the flaky one is upstream's `e2e/login.spec.ts` "should login success", whose 10-second wait for "Welcome" ran out on its first try while Umi compiled the page after the image rebuild, the slow first compile plan 1 recorded; Decision 11 makes such a test fail the run in Step 7, once Vite replaces Umi's compiler. `WFND.D1.DV.J1.A1: 1/1 (FE)`, `WFND.D4.DV.J4.A1: 31/31 (FE)`, `WFND.D4.DV.J4.A2: 14/14 (FE)`, `WFND.D4.DV.J4.A3: 2/2 (FE)`, 2 untagged (`logs/plan2-step3-test-docker-3.log`).
+- Step 3 is done. Upstream's `npm run openapi` script (`max openapi`) no longer works with Umi's OpenAPI plugin off; it goes with Umi's other scripts in Step 7, and `make api-types` replaces it.
 
-Decision 3.
-- **Before code:** react-intl's release notes from 3.12.1 to its current version are read, and each change that touches this app is listed here.
-- **Tests first:** unit tests (FU) for choosing the first language (the saved choice, then the browser's, then `zh-CN`, as Umi does until plan 8), and for antd's and dayjs's languages following it; Step 1's end-to-end tests cover switching.
-- **Then:**
-  - `src/platform/i18n/`: react-intl's provider, the 8 languages loaded from `src/locales/`, `setLocale`, `getLocale` and the header's language menu (Umi's `SelectLang`);
-  - the 14 files that use `useIntl`, `FormattedMessage`, `getIntl` or `getLocale` import them from `src/platform/i18n/`;
-  - Umi's `locale` switched off.
+### Step 4: our layout over ProLayout, on Umi's user, access and languages
 
-### Step 6: our layout over ProLayout
-
-Decision 4; stories WFND.D4.DV.J4.A2 and WADM.D4.US.J4.A2.
+Decisions 4 and 19; stories WFND.D4.DV.J4.A2 and WADM.D4.US.J4.A2.
 - **Tests first:**
   - unit tests (FU) for building the menu from the routes (the nested `menu.*` ids, the access rule hiding items);
   - the safety-net test for the 403 (`e2e/safety-net/shell.spec.ts`, the `user` on `/admin/sub-page`) changes to expect the translated text, the one safety-net change this plan makes on purpose (Decision 12); RED until the layout shows it.
 - **Then:**
-  - `src/platform/layout/`: ported from Umi's `src/.umi/plugin-layout/` (about 490 lines read, not guessed): ProLayout with the menu built from the routes, React Router's `Link` for menu items, the 403 and 404 in place, and `src/app.tsx`'s `layout` settings merged as Umi merges them;
+  - `src/platform/layout/`: ported from Umi's `src/.umi/plugin-layout/` (about 490 lines read, not guessed): ProLayout with the menu built from the routes, the 403 and 404 in place;
+  - for now our layout reads the logged-in user, the access rules and the languages from Umi (`useModel('@@initialState')`, `useAccess` and `useIntl` from `@umijs/max`), which stay switched on (Decision 19) and are replaced in steps 5 and 6; its routing helpers come from Umi too until Step 7 swaps in React Router 8's (`useLocation` is React Router 6's, re-exported; `Link` is Umi's own wrapper, `LinkWithPrefetch`, `node_modules/@umijs/renderer-react/dist/index.d.ts`, line 6);
+  - `src/app.tsx`'s `layout` settings (the header, avatar menu and settings drawer) move to our layout, which merges them as Umi does: with Umi's layout off their type disappears (8 type errors in `src/app.tsx` in the trial);
+  - how our layout wraps the pages while Umi still does the routing (for example a parent route in `config/routes.ts`, with the login page outside it as today) is read in Umi's documentation and settled before this step's GREEN, then written down here;
   - the new message `pages.403.subTitle` in `src/locales/en-US/pages.ts` and `src/locales/zh-CN/pages.ts`, used by the layout's 403 and by `src/pages/exception/403/index.tsx`;
   - Umi's `layout` switched off.
+
+**Results, 2026-12-25.** How our layout wraps the pages is Decision 23. Read before writing: Umi's whole layout plugin (`src/.umi/plugin-layout/`), how Umi builds the routes it hands over (`node_modules/@umijs/renderer-react/dist/routes.js`: each keeps its `config/routes.ts` settings beside its `element`, sub-lists as both `children` and `routes`), and what ProComponents 3 reads (`@umijs/route-utils` takes `children` before `routes`; `rightContentRender` appears nowhere; `useDocumentTitle` sets the tab's title).
+- **RED** (`logs/plan2-step4-red-*.log`):
+  - `src/platform/layout/withLayout.test.ts` (FU, WFND.D4.DV.J4.A2), against upstream's real `config/routes.ts`: every route not marked `layout: false` inside the layout, in order; `/user` and the `/` redirect outside; the layout route at `/` with its routes as `children` and `routes`; the list left unchanged. `make test-file path=src/platform/layout/withLayout.test.ts`: exit 2, `Failed to resolve import "./withLayout"`.
+  - `src/platform/layout/icons.test.ts` (FU, WFND.D4.DV.J4.A2): every icon `config/routes.ts` names gets one, named as Umi's runtime named them (the word capitalised, plus "Outlined"), none for an unknown name. Exit 2, `Failed to resolve import "./icons"`. Two more RED/GREEN rounds followed for `withIcons`, which swaps each route's icon word for its icon at every depth, as Umi's runtime did: `No matching export … "withIcons"`, then a failing assertion until it also swapped them under `children`, which ProLayout reads first.
+  - `src/platform/layout/Exception.test.tsx` (FU, WADM.D4.US.J4.A2): the 403 in place of a page the person may not open, in their language, with nothing of the page; the 404 when no route matches; the page otherwise. Exit 2, `Failed to resolve import "./Exception"`.
+  - `e2e/safety-net/shell.spec.ts`'s 403 test now expects "Sorry, you are not authorized to access this page." in the English browser, and not the Chinese, tagged WFND.D4.DV.J4.A2 and WADM.D4.US.J4.A2, the one safety-net change this plan makes on purpose (Decision 12). `make test-docker-file path=e2e/safety-net/shell.spec.ts`: exit 2, the English sentence `element(s) not found`, since Umi's layout still showed the Chinese.
+- **GREEN:** `src/platform/layout/` (`withLayout.ts`, `icons.ts` with `iconFor` and `withIcons`, `Exception.tsx`, `Layout.tsx`); `pages.403.subTitle` in English ("Sorry, you are not authorized to access this page.", the 403 page's own sentence) and Chinese (Umi's "抱歉，你无权访问该页面"), the other languages falling back to the English; `src/app.tsx`'s `patchClientRoutes` puts our layout around the routes (Decision 23), and upstream's layout settings stay there, no longer exported, because with Umi's layout off Umi refuses an export named `layout` ("register failed, invalid key", `node_modules/umi/client/client/plugin.js`, line 30); `config/config.ts` sets `layout: false` (upstream's setting kept in a comment). The three unit test files pass: `withLayout` 4, icons 6, `Exception` 3.
+- **What Umi's layout did that ours doesn't, because it never showed in this app:** its logo (upstream's settings give one), its right-hand header (ProComponents 3 never reads `rightContentRender`), its default menu-item links (upstream's settings give their own), and two props ProComponents 3 no longer has (`navTheme="dark"`, which upstream's `navTheme: 'light'` always replaced, and `disableContentMargin`). The menu's icons are the same 25, from the app's own `@ant-design/icons` instead of Umi's copy (4.8.3); the screenshot comparison in Step 7 shows any difference.
+- **Upstream's development-only menu link "OpenAPI 文档"** went to Umi's OpenAPI plugin page (`/umi/plugin/openapi`), which Step 3 switched off, so it led nowhere; it went with it. `src/app.test.tsx` mocks our layout instead of `LinkOutlined`, which `src/app.tsx` no longer imports.
+- **The safety net caught one difference:** opening `/` stayed at `/` instead of going to the dashboard (`logs/plan2-step4-green-shell.log`). React Router 6.3 scores two routes at the same address equally and takes the first, and `withLayout` listed its layout route at `/` before upstream's `/` redirect; Umi listed the redirect first. A unit test for the order (RED, `logs/plan2-step4-red-order.log`), then `withLayout` lists the routes outside the layout first: `withLayout` 5 passed, and `make test-docker-file path=e2e/safety-net/shell.spec.ts`: `8 passed (1.7m)` (`logs/plan2-step4-green-shell-2.log`).
+- **The `/exception/403` page** takes its sentence from `pages.403.subTitle` too. RED first: a new end-to-end test, logging in in English, choosing Chinese from the header, then opening `/exception/403`, expecting "抱歉，你无权访问该页面" (`e2e/safety-net/exception.spec.ts`, WFND.D4.DV.J4.A1 and WADM.D4.US.J4.A2): exit 2, still the hard-coded English (`logs/plan2-step4-red-403page.log`); then `5 passed (1.3m)` (`logs/plan2-step4-green-403page.log`).
+- **Moved to Step 5:** the unit test for the access rule hiding menu items. In Step 4 the marking is still Umi's own (`useAccessMarkedRoutes`, Decision 19), so a test here would test Umi's code; Step 5 replaces it with ours, and its test comes with it.
+- **For Step 7:** ProComponents 3's own `ProLayout` depends on `@umijs/route-utils` (it builds the menu with `transformRoute`). It's ProComponents' dependency, not one of ours, so it stays in `node_modules` after Umi goes; Biome's `noRestrictedImports` refuses our imports of `@umijs/*`, not ProComponents'.
+- `make check`: exit 0, Vitest `78 passed (78)` (`logs/plan2-step4-make-check-3.log`); `make format-check` on the 32 files touched: `No fixes applied.` (`logs/plan2-step4-format-check.log`).
+- **End of step:** `make test-docker`: exit 0; Vitest `78 passed (78)`; Playwright `50 passed (5.6m)`, none flaky; `WADM.D4.US.J4.A2: 2/2 (FE)`, `WFND.D1.DV.J1.A1: 1/1 (FE)`, `WFND.D4.DV.J4.A1: 32/32 (FE)`, `WFND.D4.DV.J4.A2: 14/14 (FE)`, `WFND.D4.DV.J4.A3: 2/2 (FE)`, 2 untagged (`logs/plan2-step4-test-docker.log`).
+
+### Step 5: the logged-in user, the access rules and the layout settings
+
+Decisions 5 and 19.
+- **Tests first:** unit tests (FU) for `useCurrentUser()` (fetched once, refetched after login, cleared at logout) and `useLayoutSettings()`; `src/access.test.ts`'s 5 tests keep passing as `src/access.ts` reads the user from the new hook; unit tests (FU) for our own marking of the routes the access rules close, which hides them from the menu and shows the 403 on their pages, as Umi's `useAccessMarkedRoutes` did (moved here from Step 4, where the marking was still Umi's).
+- **Then:**
+  - `src/platform/auth/`: the logged-in user as a TanStack Query query, with `useCurrentUser()`, the login and logout actions, and the "not logged in → login page with `?redirect=`" rule in one place (the inventory found it in three);
+  - `src/platform/layout/settings.tsx`: a context for the layout settings and the settings drawer;
+  - our layout, `src/pages/Welcome.tsx`, `src/pages/user/login/index.tsx`, `src/components/RightContent/AvatarDropdown.tsx` and `src/app.tsx` move off `useModel('@@initialState')` and `useAccess`;
+  - Umi's `initialState`, `model` and `access` switched off;
+  - Umi's react-query plugin too (`reactQuery: {}`, added here on 2026-12-25: no step listed it, though it supplies the TanStack Query client 20 of upstream's pages use; nothing of Umi stays), replaced by our own client.
+
+**Results, 2026-12-25.** Read first: Umi's start-up wait (`src/.umi/plugin-initialState/Provider.tsx`: an empty `<div />` until `getInitialState` first answers, never again after) and its react-query plugin (`src/.umi/plugin-reactQuery/runtime.tsx`: one `new QueryClient()`, no settings of its own, around the whole app). Umi applied its login rule by address, not by layout: `getInitialState` fetched the person everywhere but `/user/login`, `/user/register` and `/user/register-result`, so a logged-out visit to `/user/no-such-page` or `/` went to the login page too. Ours keeps that, with the rule in one place above every route, not only around the layout's pages.
+- **RED** (`logs/plan2-step5-red-*.log`), each `Failed to resolve import` for its missing module:
+  - `src/platform/auth/loginPath.test.ts` (FU): the three open addresses; every other address, `/user/no-such-page` and `/` included, needs a login; the login address remembers where the visit was going, with its query and hash, encoded.
+  - `src/platform/auth/currentUser.test.tsx` (FU): the person fetched with `skipErrorHandler`; nobody on a 401; fetched once, not again for each screen or when the window regains focus; fetched again after login (returning them, as `fetchUserInfo` did); forgotten at logout.
+  - `src/platform/auth/RequireUser.test.tsx` (FU): the page for a logged-in person; a logged-out visit sent to the login page, remembering the address, in place of it; nothing shown while finding out; on the login page, nobody fetched.
+  - `src/platform/auth/withUserCheck.test.ts` (FU): every route under one route with no address, showing the check.
+  - `src/platform/layout/settings.test.tsx` (FU): the settings start as `config/defaultSettings.ts`, the drawer closed; changes kept.
+  - `src/platform/access/markAccess.test.ts` (FU): our copy of Umi's `useAccessMarkedRoutes`: a closed rule closes a route and its routes, which take its rule; an open one leaves them open; a rule that is a function is asked about the route; a missing rule closes; a route whose routes are all closed is closed; `routes` marked as well as `children`; the list left unchanged.
+  - `src/app.test.tsx` (FU): `rootContainer` gives the pages a TanStack Query client and the layout settings.
+  The stories: WFND.D4.DV.J4.A2 (the shell survives the swap: the menu's access rule, "not logged in, a page sends me to the login page", the settings drawer).
+- **GREEN:** `src/platform/auth/` (`loginPath.ts`, `currentUser.ts`, `RequireUser.tsx`, `withUserCheck.ts`), `src/platform/access/markAccess.ts`, `src/platform/layout/settings.tsx`, `src/platform/queryClient.ts`. The six module tests pass: 3, 5, 4, 1, 2 and 6.
+- **Wiring:** `src/app.tsx` loses `getInitialState`; its `patchClientRoutes` puts every route under the login check as well as the layout; its `rootContainer` gives the pages our client and the settings; upstream's layout settings take the person and the settings in place of `initialState` and `setInitialState`, and their `onPageChange` login check goes (one place, `RequireUser`). Our layout marks the routes with `markAccess` and upstream's unchanged `src/access.ts`. `src/pages/Welcome.tsx` reads the settings; `src/pages/user/login/index.tsx` fetches the person again with `refreshCurrentUser`; `src/components/RightContent/AvatarDropdown.tsx` reads the person and opens the drawer through the settings, and its `loginOut` forgets the person only after the API has logged them out, so the login check can't fetch them back still logged in (Umi cleared its state first). `config/config.ts` sets `model`, `initialState`, `reactQuery` and `access` to `false` (upstream's settings kept in comments).
+- **Upstream's six `getInitialState` tests** moved with the behaviour they pinned (`src/app.test.tsx`'s header lists where each went): `currentUser.test.tsx`, `RequireUser.test.tsx`, `loginPath.test.ts` and `settings.test.tsx`. `src/app.test.tsx` keeps the `rootContainer` test.
+- `make check`: exit 0, Vitest `94 passed (94)` (`logs/plan2-step5-make-check-2.log`); `make format-check` on the 43 files touched: `No fixes applied.` (`logs/plan2-step5-format-check.log`).
+- **End of step:** `make test-docker`: exit 0; Vitest `94 passed (94)`; Playwright `50 passed (5.8m)`, none flaky, the first time: logging in and out, the redirects, the Admin menu's access rule and the 403, the settings drawer and the two browsers' logins all as before; `WADM.D4.US.J4.A2: 2/2 (FE)`, `WFND.D1.DV.J1.A1: 1/1 (FE)`, `WFND.D4.DV.J4.A1: 32/32 (FE)`, `WFND.D4.DV.J4.A2: 14/14 (FE)`, `WFND.D4.DV.J4.A3: 2/2 (FE)`, 2 untagged (`logs/plan2-step5-test-docker.log`).
+
+### Step 6: the languages wrapper
+
+Decisions 3 and 19.
+- **Before code:** react-intl's release notes from 3.12.1 to its current version are read, and each change that touches this app is listed here.
+- **Tests first:** unit tests (FU) for choosing the first language (the saved choice, then the browser's, then `zh-CN`, as Umi does until plan 8), and for antd's and dayjs's languages following it; Step 1's end-to-end tests cover switching.
+- **Then:**
+  - `src/platform/i18n/`: react-intl's provider, the 8 languages loaded from `src/locales/`, `setLocale`, `getLocale` and the header's language menu (Umi's `SelectLang`; corrected 2026-12-25: it is the login page's menu, the header's is upstream's `LangDropdown`);
+  - our layout and the 14 files that use `useIntl`, `FormattedMessage`, `getIntl` or `getLocale` import them from `src/platform/i18n/`;
+  - Umi's `locale` switched off.
+
+**Results, 2026-12-25.** react-intl's release notes, 3.12.1 (Umi's) to 13.0.0 (pinned exactly; `logs/plan2-step6-react-intl-versions.log`), read from its changelog, https://github.com/formatjs/formatjs/blob/main/packages/react-intl/CHANGELOG.md. One breaking change touches this app:
+- 5.0.0 (2020-07-03): `FormattedMessage` and `useIntl` fail outside a provider instead of falling back to English. Three unit tests (FU) stood in for Umi's languages by mocking `@umijs/max`; their stand-ins moved to our module (below).
+
+None of the others touch it:
+- 4.0.0: `FormattedHTMLMessage` removed and HTML tags in messages escaped. No message in `src/locales/` has a tag, and nothing uses `FormattedHTMLMessage`.
+- 5.0.0: rich-text callbacks changed. Nothing passes rich text.
+- 6.0.0: the CLI's Vue support.
+- 7.0.0: TypeScript 4 dropped (this app is on 7) and the list and display-name polyfills removed. Nothing formats lists or display names.
+- 8.0.0: ESM only, React 19 or newer (this app is on 19), rich text in a Fragment.
+- 9.0.0 and 10.0.0: version bumps.
+- 11.0.0 and 12.0.0: typed-message generics and readonly `defineMessages` results. Nothing passes generics or calls `defineMessages`.
+- 13.0.0: `@formatjs/ts-transformer` only, which this app doesn't use.
+
+Also read first: Umi's language plugin (`src/.umi/plugin-locale/localeExports.ts`, `locale.tsx`, `runtime.tsx`, `SelectLang.tsx`).
+
+- **Pinned on Umi first:** a new end-to-end test (FE) in `e2e/safety-net/languages.spec.ts`: the login page's language menu switches the page to the chosen language, with a reload, and keeps it. It passed on Umi (`7 passed`, `logs/plan2-step6-pin-languages.log`).
+- **RED** (`logs/plan2-step6-red-*.log`), each `Failed to resolve import` for its missing module:
+  - `src/platform/i18n/locale.test.ts` (FU), 9 tests:
+    - the first language is the saved choice, then the browser's own exactly as it gives it, then `zh-CN`;
+    - translations come in the chosen language, with Chinese for a language the app doesn't have;
+    - `setLocale` without a reload saves the choice, tells the provider and fires the browser's `languagechange`, and does nothing for the current language;
+    - right to left for Persian;
+    - the 8 languages in Umi's order.
+  - `src/platform/i18n/LocaleProvider.test.tsx` (FU), 3 tests: the pages get the chosen language's messages and antd's own text in it; everything, dayjs included, switches in place; antd turns right to left for Persian.
+  - `src/platform/i18n/SelectLang.test.tsx` (FU), 2 tests: the 8 languages, each with its flag and name; choosing one switches with Umi's default reload.
+  The story: WFND.D4.DV.J4.A2 (the languages behave as before).
+- **GREEN:** `src/platform/i18n/`:
+  - `messages.ts`: the 8 languages, each with its messages, antd's locale and dayjs's;
+  - `locale.ts`: `getLocale`, `getIntl`, `setLocale`, `onLocaleChange`, `getDirection`, `getAllLocales`;
+  - `LocaleProvider.tsx`: antd's `ConfigProvider` with the language and direction, react-intl's `RawIntlProvider`, dayjs;
+  - `SelectLang.tsx`;
+  - `index.ts`.
+  Tests: 9, 3 and 2 pass (`logs/plan2-step6-green-*.log`).
+- **Moved:** the 14 files and our layout, its 403 and `request.ts` import from `src/platform/i18n/`. Routing helpers such as `Link` stay with Umi until Step 7. `request.ts` imports only `./i18n/locale`, the translations, because it has no components. The stand-ins in `src/platform/request.test.ts`, `src/platform/layout/Exception.test.tsx` and upstream's `src/pages/table-list/index.test.tsx` (one line, flagged as a touch to upstream) mock our module instead of `@umijs/max`. Upstream's basic-form and analysis tests mock `@umijs/max`, though their pages no longer import it; they are left as they are.
+- **The switch:**
+  - RED: `src/app.test.tsx` (FU), "`rootContainer` gives the pages the chosen language's messages", failed with react-intl's "Could not find required `intl` object" (`logs/plan2-step6-red-app.log`).
+  - GREEN: `rootContainer` wraps the app in `LocaleProvider`, inside the query client, around the settings, the offline banner and the error boundary. `config/config.ts` sets `locale: false`, with upstream's setting in a comment.
+- **Differences, each on purpose:**
+  - The choice is saved under `locale`, where Umi used `umi_locale`. Nothing of Umi stays, and nothing before 1.0.0 carries browser data across an upgrade (AGENTS.md Clause 6.12), so a browser that already chose a language starts once from the default.
+  - `SelectLang` keeps only the 8 languages' labels from Umi's table of 56. Its globe is named for screen readers by the language's word for "Language". Umi meant to show that word as a tooltip, but looked it up wrongly, so it never showed. Nothing visible changes.
+- `make check`: exit 0, Vitest `109 passed (109)` (`logs/plan2-step6-green-check-2.log`). `make format-check` on the 29 files touched: `No fixes applied.` (`logs/plan2-step6-format-check.log`).
+- **End of step:** `make test-docker`: exit 0; Vitest `109 passed (109)`; Playwright `51 passed (5.5m)`, none flaky (`logs/plan2-step6-test-docker.log`). Switching from the header and from the login page, the Chinese 403, and the language surviving a reload all work as before. Story counts: `WADM.D4.US.J4.A2: 2/2 (FE)`, `WFND.D1.DV.J1.A1: 1/1 (FE)`, `WFND.D4.DV.J4.A1: 32/32 (FE)`, `WFND.D4.DV.J4.A2: 15/15 (FE)`, `WFND.D4.DV.J4.A3: 2/2 (FE)`, 2 untagged. This run was made before the import-order fix in two Step 6 files; `make check` passed again after it.
 
 ### Step 7: the switch
 
@@ -186,22 +414,133 @@ Decisions 1, 2, 11, 16 and 17, the T12 decision of 2026-12-17 (`WSEC.D5.T12`), a
 - **Before the switch:** every page the safety net visits is captured as a screenshot under Umi (for WFND.D4.DV.J4.A4).
 - **Then:**
   - Vite builds and serves the app: `index.html`, `src/main.tsx`, `vite.config.ts` (the Markdown loader, the `@` and `@root` shortcuts, Tailwind, Less, the settings Umi passed through `define`);
-  - React Router 7: `createBrowserRouter` given the routes from `config/routes.ts`, each page loading on its first visit, with the loading skeleton (`src/loading.tsx`) while it loads;
+  - React Router 8: `createBrowserRouter` given the routes from `config/routes.ts`, each page loading on its first visit, with the loading skeleton (`src/loading.tsx`) while it loads;
   - every `@umijs/*` package removed from `package.json` (a dependency change the human maintainer runs), with `config/config.ts`, `src/.umi/` and the `max setup` step in the `Makefile`, `Dockerfile` and `docker-compose.test.yml` that existed only for Umi;
   - Biome refuses any import from `@umijs/*` or `umi` (`noRestrictedImports` in `biome.json`), so nothing brings Umi back;
-  - Docker and the Makefile run Vite; `playwright.config.ts` starts it; `failOnFlakyTests` on (WFND.D2.DV.J2.A5);
+  - the app moves from port 8000 to 5173, which the backend doesn't use (Decision 22): `env.example`'s `APP_PORT`, `docker-compose.yml`, `playwright.config.ts`, the README and the `Makefile`'s comments;
+  - Docker and the Makefile run Vite; `playwright.config.ts` starts it; `failOnFlakyTests` on (WFND.D2.DV.J2.A5); the end-to-end tests measured again with more than one worker (Step 2's measurement), any change recorded as a decision;
   - the Alibaba-hosted fonts, logo and pictures move into `public/`, and the no-internet test gets a request of its own to watch (WSEC.D5.T12);
   - upstream's GitHub workflows that call Umi (`ci.yml`, `e2e.yml`, `coverage.yml`, `preview-build.yml` and the rest) are changed or switched off, each as a decision, so no pull request is red.
 - **After the switch:** the same pages captured under Vite and compared; every difference fixed or written down here as deliberate.
+
+**Results so far, 2026-12-25.**
+- **Before the switch:** 29 pictures captured under Umi with Playwright's `toHaveScreenshot`. The capture is a one-off, not a committed test (WFND.D4.DV.J4.A4), so its script, its settings and its pictures live in the git-ignored `logs/plan2-step7-screens/`: `screens.spec.ts`, `playwright.config.ts` and `umi/`. They cover:
+  - the three logged-out pages;
+  - 24 pages as `admin`;
+  - `/admin/sub-page` as `user`;
+  - `/dashboard/monitor` as a plain picture (`umi_admin_dashboard_monitor.png`), compared by eye, because it redraws itself on a timer and never holds still.
+
+  Upstream's fake data is random and some pages show today's date. So each page gets a seeded `Math.random` (the fake API runs in the page) and a fixed clock, 2026-12-25 10:00.
+
+  The capture was run twice under Umi to see what holds still (`logs/plan2-step7-screens-umi.log`, `logs/plan2-step7-screens-umi-again.log`). The command, from the project folder, with the test stack's Compose files:
+
+  ```
+  docker compose -p react-clean-example-test -f docker-compose.yml -f docker-compose.test.yml run --rm -T app playwright test --config logs/plan2-step7-screens/playwright.config.ts --workers=1
+  ```
+
+  The first run added `--update-snapshots`. 25 pages came out identical both times. Four didn't: `/dashboard/analysis`, `/list/search/articles`, `/list/search/applications` and `/list/table-list`. Only their random figures differ (counts, statuses, chart bars), because their requests draw random numbers in a different order on each load. After the switch, a difference on those four pages outside the figures is a real one.
+- **Packages** (each exact-pinned, run in the image with `npm install --package-lock-only --save-exact`, the image installing from the lock file on its next build; `logs/plan2-step7-install-*.log`):
+  - added: `react-router` 8.5.5; `vite` 8.4.4, `@vitejs/plugin-react` 6.3.1 and `@tailwindcss/vite` 4.3.5, the versions Step 0's trial proved together; `less` 4.1.3, the version Umi used, because `src/global.less` uses Less nesting (`&-thead`) that plain CSS can't express;
+  - removed (`logs/plan2-step7-uninstall-umi.log`): `@umijs/max`, `@umijs/lint`, `@umijs/max-plugin-openapi`, `@umijs/request-record`; `express` and `@types/express`, used only by `mock/` and the `_mock.ts` files; `swagger-ui-dist`, used only by Umi's OpenAPI plugin; `@types/react-helmet`; and the `overrides` for `@umijs/plugins`, `@umijs/lint` and Umi's `dva-immer`. The lock file keeps one Umi package, `@umijs/route-utils`, a dependency of ProComponents itself.
+  - `make check` passed on Vite 8 under Vitest before any code changed: Vitest `109 passed (109)` (`logs/plan2-step7-check-after-install.log`).
+- **RED** (`logs/plan2-step7-red-fromConfig.log`), `Failed to resolve import "./fromConfig"`: `src/platform/router/fromConfig.test.tsx` (FU), 5 tests:
+  - a route's page loads on its first visit, with the loading skeleton while it loads;
+  - a page kept in a folder is found by its `index.tsx`;
+  - a redirect replaces its address in the history;
+  - a route's `routes` become its `children` and keep `name`, `icon`, `access` and `layout`;
+  - a route naming a page that doesn't exist stops the app at start-up, naming it.
+
+  The story: WFND.D4.DV.J4.A2.
+- **GREEN:** `src/platform/router/fromConfig.tsx`: `config/routes.ts` to React Router's routes, as Umi built them (React's `lazy` and `Suspense` with `src/loading.tsx`, `<Navigate replace>`, `children` and `routes` both set). 5 tests pass (`logs/plan2-step7-green-fromConfig.log`).
+- **The switch:**
+  - `index.html` copies the page Umi served (`logs/plan2-step7-umi-index.html`), with Vite's entry in place of `umi.js`.
+  - `src/main.tsx` does what Umi's generated `umi.ts` did, in its order. It loads `global.less`, `global.tsx`, Tailwind and dayjs's plugins (`src/platform/dayjs.ts`, Umi's moment2dayjs list without its antd-4 moment shim). It builds the routes with `fromConfig` from `import.meta.glob('/src/pages/**/*.tsx')`. It calls `src/app.tsx`'s `render`, `patchClientRoutes` and `rootContainer` as Umi called them.
+  - `src/platform/antd.tsx` is Umi's antd plugin: `ConfigProvider` with filled inputs and upstream's font (also set for antd's static calls), and antd's `App` around the routes.
+  - `vite.config.ts` provides the `@` and `@root` shortcuts, the Markdown loader, Tailwind, and the `define` values. The footer's two versions follow Decision 24.
+  - Every import from `@umijs/max` moved to `react-router`. The 4 uses of `history` became `useNavigate()`, with `loginOut` handed `navigate`. The register page's `history.push({ pathname: '/user/register-result?account=…' })` became the same address as one string, because React Router refuses a `?` in `pathname`. The login page's `Helmet` became React 19's own `<title>`.
+  - Umi's `prefetch` went from 10 links (React Router has it only in framework mode). Pages now load when first opened, not when a link is hovered.
+  - `Link` is our own since Decision 27 (below).
+  - Tests that stood in for Umi's helpers mock `react-router`. Upstream's basic-form and analysis tests lost a mock of `@umijs/max`, which their pages never imported (two upstream test touches).
+- **Removed:** `config/config.ts`, `config/proxy.ts`, `config/md-raw-loader.cjs`, `mock/` (6 files) and the 13 `_mock.ts` files (`logs/plan2-step7-retire.txt`); `src/.umi/`; `tsconfig.json`'s `@@` paths. Also the Umi-only scripts `analyze`, `openapi`, `prepare`, `record`, `start:pre` and `start:test`; the last two chose Umi's proxy, which nothing reads now that `API_URL` holds the API's address. On 2026-12-26, found while writing human check 1, `package.json`'s `create-umi` block went too: settings for Umi's project generator, which nothing in this repository reads. Since then `grep -n -i "umi" package.json` prints nothing. The same day, after the human checks' review, the dead entries for Umi's generated folders went from `biome.json` (`.umi*`), `vitest.config.ts` (`.umi` in `exclude` and `coverage.exclude`) and `.gitignore` (its `# umi` block, with `.turbopack`). `biome.json` keeps `!**/mock`, which also keeps Biome out of upstream's map data in `src/pages/dashboard/monitor/mock/`. `make check` passed after it: Vitest `117 passed (117)` (`logs/plan2-step8-check-2.log`).
+- **Docker and the Makefile:** `make check` no longer runs `max setup`. The Dockerfile, `docker-compose.test.yml` and `scripts/makefile/docker_env.sh` no longer make or mount Umi's `src/.umi` and `.turbopack`, because Vite writes only into `node_modules/.vite`, already a volume. `tsconfig.json` leaves `cloudflare-worker/` to its own `tsconfig.json`; it passed before only because `hono` came with Umi's bundler.
+- **Biome** refuses `umi` and `@umijs/*` (`noRestrictedImports` in `biome.json`). Biome now also lints `index.html`, which asked for a `lang`: `lang="en"`, which doesn't yet follow the chosen language (plan 8).
+- **Port 5173** (Decision 22): `vite.config.ts`, `env.example`, `docker-compose.yml`, `playwright.config.ts`, the Dockerfile, the Makefile, the README, and the address test (`e2e/safety-net/address.spec.ts`, now `http://127.0.0.1:5173`). The API's default stays `http://localhost:8000`, the backend's. Not changed, for the human maintainer to decide: `AGENTS.md`'s note to Clause 8.6 still says Playwright reuses "any app already answering on port 8000".
+- **`failOnFlakyTests: true`** in `playwright.config.ts` (Decision 11, WFND.D2.DV.J2.A5). Its first real case came in a full run on 2026-12-26: one flaky test, and the run failed (`logs/plan2-step7-test-docker-2.log`, exit 2).
+- **Workers** measured again: Decision 26, one worker stays.
+- **Upstream's workflows:** Decision 25, the scripts point at Vite. `vite build` works (5.1 s, `logs/plan2-step7-vite-build.log`). It warns that chunks are over 500 kB, and that `mockjs`, the fake API's library, uses `eval`. Both are for the roadmap's production-build item; the fake API's chunk never loads in a production build.
+- **After the switch:** the 29 pictures again under Vite (`logs/plan2-step7-screens-vite.log`). Register and register-result are identical. Every page inside the layout, and the login page, differs in its footer (about 450 pixels; Decision 24). The noisy four, and the basic list, differ in their random figures too; under Vite the seeded numbers come out in a different order. One unplanned difference was found: the workplace page's six empty shortcuts, Decision 27. After it the workplace page differs only by the footer (`logs/plan2-step7-screens-vite-workplace.log`).
+  - `/list/table-list` once never let the network go quiet in the cold run, and timed out. Captured again on its own, it settled at once, and a record of its requests shows each finishing within 1.9 s (`logs/plan2-step7-table-requests.log`). The likely cause is Vite preparing new dependencies on a page's first visit, which reloads the page.
+- **RED** (Decision 27, `logs/plan2-step7-red-Link.log`), `Failed to resolve import "./Link"`: `src/platform/router/Link.test.tsx` (FU), 3 tests: a link to its address; to an address given as an object; nothing for an empty address, as Umi. The story: WFND.D4.DV.J4.A4. **GREEN:** `src/platform/router/Link.tsx`; 3 tests pass. The 8 files that used Umi's `Link` import it.
+- `make check`: exit 0, Vitest `117 passed (117)` (`logs/plan2-step7-check-4.log`). `make format-check` on the files touched: `No fixes applied.` (`logs/plan2-step7-format-check.log`).
+- **End-to-end:**
+  - on Vite at port 8000, before the port moved: `make test-docker` exit 0, Playwright `51 passed (5.5m)`, none flaky (`logs/plan2-step7-test-docker-1.log`);
+  - after everything above: Playwright `50 passed`, `1 flaky` (7.0 m), so exit 2 (`logs/plan2-step7-test-docker-2.log`). The flaky test is "a logged-out visit to a page goes to the login page": after clicking 退出登录 the page stayed on `/welcome` for 60 s, with the avatar menu still open, and it passed on the retry. Run alone 10 times without retries it passed every time (`logs/plan2-step7-logout-repeat.log`). The whole suite again, one worker, keeping a trace of any first failure: `51 passed (9.0m)`, none flaky (`logs/plan2-step7-e2e-traced.log`). The command:
+
+  ```
+  docker compose -p react-clean-example-test -f docker-compose.yml -f docker-compose.test.yml run --rm -T app playwright test --workers=1 --trace=retain-on-first-failure
+  ```
+
+  That makes one failure in seven full runs on Vite. **Open:** the cause isn't known. Playwright's set trace (`on-first-retry`) recorded only the retry, which passed, so the failure left nothing to read. On 2026-12-26 the human maintainer agreed to `trace: 'retain-on-first-failure'` in `playwright.config.ts` (an upstream touch), so the next failure keeps its trace in `e2e-out/test-results/`. The shell's tests passed with it, `8 passed` (`logs/plan2-step7-trace-shell.log`).
+- **The files the app serves itself** (WSEC.D5.T12, Decisions 28 and 29). The licences were read first (Decision 28).
+  - **RED** (`logs/plan2-step7-red-own-files.log`): `e2e/safety-net/own-files.spec.ts` (FE), 2 tests, tagged WSEC.D5.DV.J1.A1.
+    - The layout's logo is `/logo.svg` and draws with the internet blocked. Failed: received `https://gw.alipayobjects.com/zos/rmsportal/KDpgvguMpGfqaHPjicRK.svg`.
+    - The monitor page loads the world map from `/maps/countries-110m.json`, never from `cdn.jsdelivr.net`. Failed: no such request came within 2 minutes.
+  - **GREEN:**
+    - `world-atlas` 2.0.2's `countries-110m.json` copied byte for byte into `public/maps/` (checksum `2516c915…` both sides), with its ISC notice as `public/maps/world-atlas-LICENSE`. The command, in the image:
+
+      ```
+      npm pack world-atlas@2.0.2
+      ```
+
+      Then the two files were copied out of its archive.
+    - The monitor page's `WORLD_MAP_URL` became `/maps/countries-110m.json`.
+    - `config/defaultSettings.ts`'s `logo` became `/logo.svg` (upstream's own, MIT). Upstream's copy and Alibaba's are the same drawing. Rendered side by side they look the same, and only anti-aliasing differs (`logs/plan2-step7-logo-alibaba.png`, `logs/plan2-step7-logo-upstream.png`).
+    - Both tests pass, `2 passed`, `WSEC.D5.DV.J1.A1: 2/2 (FE)` (`logs/plan2-step7-green-own-files.log`). `make check`: Vitest `117 passed (117)` (`logs/plan2-step7-check-5.log`).
+  - The screenshots will show the logo where Alibaba's was blocked, a deliberate difference.
+  - The no-internet test keeps watching the login page's AlibabaSans font request, which stays until the unlicensed files' own plan. (Since Decision 30 it watches the login page's background picture on the same host: the font moved.)
+- **End of step:** `make test-docker`, exit 0 (`logs/plan2-step7-test-docker-3.log`):
+  - Vitest `117 passed (117)`;
+  - Playwright `53 passed (9.3m)`, none flaky, with `failOnFlakyTests` on;
+  - story counts: `WADM.D4.US.J4.A2: 2/2 (FE)`, `WFND.D1.DV.J1.A1: 1/1 (FE)`, `WFND.D4.DV.J4.A1: 32/32 (FE)`, `WFND.D4.DV.J4.A2: 15/15 (FE)`, `WFND.D4.DV.J4.A3: 2/2 (FE)`, `WSEC.D5.DV.J1.A1: 2/2 (FE)`, and 2 untagged (upstream's login tests).
+- **Open, for the human maintainer:**
+  - upstream's documents that still teach Umi (the Welcome page's "Learn umi" card and `docs/cheatsheet.*.md`, the README's badges and stack line);
+  - upstream's `scripts/i18n-remove.js`, which rewrites `@umijs/max` imports that no longer exist. `scripts/simple.js` doesn't use Umi and works unchanged.
+- **After Step 7: the font served by the app** (2026-12-26, Decision 30; WSEC.D5.T12).
+  - **RED** (`logs/plan2-fonts-red.log`): a third test in `e2e/safety-net/own-files.spec.ts` (FE), tagged WSEC.D5.DV.J1.A1. On the login page, with the internet blocked, it asks the browser to load every AlibabaSans weight (`FontFace.load()`) and expects all five `loaded`, and no `.woff2` asked of `alipayobjects.com`. Failed as expected: all five `error`.
+
+    ```
+    make test-docker-file path=e2e/safety-net/own-files.spec.ts
+    ```
+
+  - **GREEN:** the three distinct files downloaded from upstream's addresses into `public/fonts/` (`AlibabaSans-Light.woff2`, `-Regular`, `-Medium`; checksums `ae8e0255…`, `b0a23c2f…`, `3e4d2485…`), and `src/global.less`'s five rules pointed at them, 500 to 700 sharing the Medium file as upstream's addresses did. The no-internet test's comment now says it watches the login page's background picture. `3 passed`, `WSEC.D5.DV.J1.A1: 3/3 (FE)` (`logs/plan2-fonts-green-own-files.log`); `make check`: Vitest `117 passed (117)` (`logs/plan2-fonts-green-check.log`).
+  - **Full run:** `make test-docker`, exit 0: Vitest `117 passed (117)`; Playwright `54 passed (10.4m)`, none flaky; `WSEC.D5.DV.J1.A1: 3/3 (FE)` (`logs/plan2-fonts-test-docker.log`).
+  - **After the formatter's layout fix** to `own-files.spec.ts` (Biome wanted one `expect` wrapped differently): `make format-check path=e2e/safety-net/own-files.spec.ts e2e/safety-net/internet.spec.ts src/global.less`, exit 0 (`logs/plan2-fonts-format-check-2.log`); `make check`, exit 0, Vitest `117 passed (117)` (`logs/plan2-fonts-check-final.log`); and the changed end-to-end file again, `3 passed (49.3s)`, `WSEC.D5.DV.J1.A1: 3/3 (FE)` (`logs/plan2-fonts-own-files-after-format.log`):
+
+    ```
+    make test-docker-file path=e2e/safety-net/own-files.spec.ts
+    ```
+
+  - **A recorded walk** of the whole app, in a real browser in the test stack, with the internet on (`logs/plan2-fonts-ui-walk/`: `walk.spec.ts`, `notes.txt`, the video, screenshots). The login page, then all 24 menu pages with every tab clicked and each page scrolled, at 1920 wide, a look at 1440, 1024 and 768, then all 24 again at phone width (390), through the phone's menu drawer, and the login page on the phone. Every page opened from the menu and no page threw an error. The font loaded from `http://localhost:5173/fonts/` and no font was asked of Alibaba. Requests that still left the app: `gw.alipayobjects.com` 79, `mdn.alipayobjects.com` 14, `img.shields.io` 8, `react.review` 2 (the files Decision 29 left).
+  - **Open, found by the walk, for the human maintainer:**
+    - on a phone, the menu drawer stays open over the page just picked, 24 times of 24, until you tap beside it. Upstream's `menuItemRender` ([src/app.tsx, line 53](../../src/app.tsx#L53)) doesn't call the `onClick` ProLayout hands each item, which closes the drawer; HEAD's Umi version didn't either, so it's upstream behaviour, read from the code, not run on Umi;
+    - a page opened from the menu keeps the scroll position of the page before it (on a phone, the Monitor page opened 1575px down). React Router's data mode resets it only with `<ScrollRestoration/>`, which the app doesn't render. Whether Umi reset it isn't known: Umi's renderer isn't in `ai_research/`;
+    - at phone width three pages are wider than the screen: Step Form (484px), Card List (1040px) and Account Settings (395px). Not compared with Umi;
+    - the Welcome page's `react.review` badge doesn't load (that site returned no picture).
 
 ### Step 8: human checks, then the commit
 
 The human checks below, then the Commit Protocol, closing the plan (AGENTS.md 1.4).
 
+**Merge gate, during the commit** (moved here from the human checks on 2026-12-26: it exercises no story). After `gh pr create` in the README's "How to Commit", every check on the pull request must be green before merging:
+- `build-and-test` (required): `make check` and `make test-docker`, in which a test that passes only on a retry fails the run (Decision 11);
+- upstream's workflows, which now build the app with Vite through `package.json`'s scripts (Decision 25): lint, tsc, build, coverage, e2e, Preview Build, Ant Design CLI, React Doctor.
+
+One that's red becomes its own decision before merging (Decision 25).
+
 ## File summary
 
 Grouped by step; written in full as each step is built.
-- **New:** `src/platform/` (`mocks/`, `request.ts`, `auth/`, `layout/`, `i18n/`, `router/`), `index.html`, `src/main.tsx`, `vite.config.ts`, the generated API types file, new end-to-end tests in `e2e/safety-net/`.
+- **New:** `src/platform/` (`mocks/`, `request.ts`, `auth/`, `layout/`, `i18n/`, `router/`), `index.html`, `src/main.tsx`, `vite.config.ts`, the generated API types file, `tools/openapi-types/` (`package.json`, `package-lock.json`), new end-to-end tests in `e2e/safety-net/`.
 - **Changed (upstream touches, under this plan's exception):** `config/config.ts` (one feature off per step, then deleted), `src/app.tsx`, the files that import from `@umijs/max` (38), `src/services/ant-design-pro/`, the 13 `service.ts` files (their import only), `src/locales/en-US/pages.ts`, `src/locales/zh-CN/pages.ts`, `src/pages/exception/403/index.tsx`, `package.json`, `biome.json`, `playwright.config.ts`, `vitest.config.ts`, `.github/workflows/`.
 - **Changed (ours):** `Makefile`, `Dockerfile`, `docker-compose.yml`, `docker-compose.test.yml`, `e2e/safety-net/shell.spec.ts` (the 403 text), `e2e/safety-net/internet.spec.ts`.
 - **Retired:** `mock/` and the 13 `_mock.ts` files (replaced by MSW's handlers), `src/requestErrorConfig.ts` (moved into `src/platform/request.ts`), `src/.umi/`.
@@ -214,6 +553,7 @@ Grouped by step; written in full as each step is built.
 - Analytics: the roadmap (Decision 16).
 - The backend's CORS for the app's address (its SEC.D2.AT.J1.A5): a change in the backend's repository, needed by plan 4.
 - Upgrading dependencies this plan doesn't replace.
+- The outside-hosted files with no licence found (Decision 29): the AlibabaSans font, Ant Design's pictures on Alibaba's servers, the monitor page's other map data, and the Welcome page's badges. They get a small plan of their own, which chooses their replacements. Until then they still load from outside servers (WSEC.D5.T12 stays open for them). When that plan removes the font, the no-internet end-to-end test needs another request to watch. (Since Decision 30 the font is served by the app, and that plan settles its licence; the no-internet test watches the login page's background picture, and needs another request when that picture moves.)
 - Upstream's `npm run simple` (`scripts/simple.js`), which deletes pages: it relies on Umi and goes with it, unchanged in purpose, as a decision in Step 7 if it can't simply be removed.
 
 ## Verification Plan
@@ -224,12 +564,382 @@ Grouped by step; written in full as each step is built.
 
 ## Human checks
 
-Drafted here, written as exact steps (AGENTS.md 1.3) once Step 7 is built. Human checks start here.
+Written as exact steps on 2026-12-26, after Step 7 (AGENTS.md Article 9). Rewritten the same day after two reviews and a replay of the browser steps in a real browser, then replayed again in that form, every Expect holding but the three corrected afterwards (Check 3's Network rows, Check 6 step 3's two map rows, the timings). Both replays were recorded on video and are kept in the git-ignored `logs/plan2-step8-human-checks/` folder:
+- the second replay, of this version: `human-checks-v2-replay.webm`, with `notes-v2.txt` and `contact-sheet-v2.png`;
+- the first, of the first draft: `human-checks-replay.webm`.
 
-1. The app starts with `make upd` and every menu page opens, as `admin` and as `user`, in English and in Chinese.
-2. As `user`, `/admin/sub-page` keeps its address and says "no access" in English, then in Chinese after switching language (WADM.D4.US.J4.A2).
-3. Logging out, then opening a page, lands on the login page; logging in returns to that page.
-4. The screenshot comparison's differences, each fixed or written down (WFND.D4.DV.J4.A4).
-5. `build-and-test` and every other check on the pull request green (WFND.D2.DV.J2.A5).
+Trimmed on 2026-12-26, after the Human Designer ran checks 1 and 2 and found them overcomplicated (Clauses 9.1 and 9.2: human checks are the most expensive resource). Check 2 went from seven steps to two: the steps removed repeated what `make check` already enforces, needed a command run inside the container, or had a wrong Expect (the import search also matched a line of `scripts/i18n-remove.js` that writes an Umi import as text, and the guard file's step also failed on formatting when the file had no empty last line). Checks 3 to 9 lost the steps that repeated an end-to-end test (FE) or a step before them: the font's console lines, the local storage look, the commit comparison, the Welcome card, the old screenshots, the jsDelivr filter, and switching back to English.
+
+**Run on 2026-12-26:** checks 1 and 2 by the Human Designer, every Expect holding but the two of check 2 since removed. Checks 3 to 9 were not run by a person: the Human Designer chose to commit without them (Clause 13.2, "unless the Human Designer says otherwise"). Their earlier, longer form was replayed by an agent in a real browser on video (above).
+
+They check what the automated tests can't, about 20 minutes in all:
+- the real app, started the way a developer starts it;
+- that nothing of Umi is left;
+- what only a person in a browser can see: where the API calls go, a saved file updating the app, the self-hosted map.
+
+Checks 5, 7, 8 and 9 repeat end-to-end tests for the journeys that matter most (Clause 9.2).
+
+Human checks start here.
+
+**Setup.**
+- Everything runs in Docker through `make`; nothing else needs installing.
+- Use **Chrome**, in one **Incognito window** (Ctrl+Shift+N) kept open for every check, so nothing saved by earlier visits is reused (an old language choice, an old fake login). Not Firefox: the fake API needs a service worker, which Firefox has turned off in private windows.
+- If the backend is running on this machine, leave it running: it uses port 8000, the app uses 5173 (Decision 22).
+- Each full page load first shows upstream's loading screen, in Chinese (正在加载资源, "loading resources"). The first load after `make upd` is slow, up to about 20 seconds, blank and then the loading screen, because `make upd` starts Vite with an empty cache. Later loads take 2 to 3 seconds. On a page's first visit, Vite may also reload the page once while it prepares that page's packages. All of this is normal.
+- A login takes 4 to 6 seconds (the fake API waits 2 seconds on purpose, and the dev server compiles pages as they're first opened).
+- Each command below starts with `echo "== Check N, step M =="`, which prints that label first, so a copy of your terminal shows which step each output came from (Clause 9.6(d)). `&&` runs the command after it only if the one before succeeded.
+
+**Prepared material.** The fake API (MSW, [src/platform/mocks/](../../src/platform/mocks/)) answers inside the browser, with two accounts, `admin` and `user`. Both use the password:
+
+```
+ant.design
+```
+
+It remembers who is logged in in the browser's localStorage, under the key `fake-api:access` ([src/platform/mocks/memory.ts, line 13](../../src/platform/mocks/memory.ts#L13); Decision 21). An Incognito window starts empty.
+
+**Who may do what.**
+- `admin` sees the **Admin** menu item and may open its Sub-Page.
+- `user` sees no Admin item; opening the Sub-Page's address shows a 403 in place of the page. The rule is `canAdmin` ([src/access.ts, line 9](../../src/access.ts#L9)), set on the Admin route ([config/routes.ts, line 56](../../config/routes.ts#L56)).
+- The header reads "ProUser" for both, so the Admin item, or `fake-api:access`, is how to tell who is logged in.
+
+**The language.** The app first shows the language the browser asks for, exactly as the browser names it, as Umi did. If that isn't one of the app's 8 (for example `en-ZA` or `en-GB`), it shows Chinese, Umi's fallback, until plan 8 changes it ([src/platform/i18n/locale.ts, line 15](../../src/platform/i18n/locale.ts#L15)). Each check that logs in says how to switch to English first.
+
+### Check 1: the app starts on Vite, at port 5173
+
+Stories: WFND.D1.DV.J1.A1 (the app runs with one command). Why: Umi is gone (Decisions 1 and 2); Vite's dev server now serves the app, on 5173, a port the backend doesn't use (Decision 22). The page the browser gets is now [index.html](../../index.html), loading `/src/main.tsx`, where Umi served its own `umi.js`.
+
+1. In a terminal, in the project folder, start the app in the background.
+
+   ```
+   echo "== Check 1, step 1 ==" && make upd
+   ```
+
+   - Purpose: build the image (its packages changed in this plan, so the first build takes a few minutes) and start the app.
+   - Breakdown: `make upd` writes `.env` from `env.example`, then runs `docker compose up -d --build --force-recreate --renew-anon-volumes`:
+     - `-d`: in the background;
+     - `--build`: rebuild the image if anything changed;
+     - `--force-recreate`: a fresh container;
+     - `--renew-anon-volumes`: a fresh, empty volume over the project's `node_modules`.
+   - Changes files: it writes `.env` (git ignores it), nothing else in the project.
+   - Expect: `== Check 1, step 1 ==`, the build's steps, then `Container react-clean-example-app-1  Started`.
+2. Show that it's running.
+
+   ```
+   echo "== Check 1, step 2 ==" && make ps
+   ```
+
+   - Purpose: list the app's containers; changes nothing.
+   - Breakdown: `make ps` runs `docker compose ps` for this project.
+   - Expect: one row under the header row: NAME `react-clean-example-app-1`, SERVICE `app`, STATUS starting `Up`, PORTS `127.0.0.1:5173->5173/tcp`.
+3. In the Incognito window, open the page's source:
+
+   ```
+   view-source:http://127.0.0.1:5173/user/login
+   ```
+
+   Expect, on the lines of the page:
+   - `<script type="module" src="/@vite/client"></script>`, Vite's dev server;
+   - a script importing `/@react-refresh`, Vite's React plugin;
+   - `<title>Ant Design Pro</title>`;
+   - near the end, `<script type="module" src="/src/main.tsx"></script>`.
+
+   No script loads `umi.js`, which Umi's page did ([logs/plan2-step7-umi-index.html](../../logs/plan2-step7-umi-index.html), saved from Umi in Step 7). The words "Umi's umi.js" appear once, in the comment at the top, which says what this page replaces.
+
+### Check 2: nothing of Umi is left: no Umi package, no Umi files
+
+Plan 2's Goal: "Nothing of Umi stays". Why: the pages working shows the switch works, not that Umi is gone; a package or a file can be left behind. Two places show it: `package.json`, the list of what the project installs, and Umi's own files. Both commands only read. The rest needs no person:
+- `make check` fails on any import of Umi, in every file Biome checks (`noRestrictedImports`, [biome.json, line 50](../../biome.json#L50)), so a commit or a pull request can't bring one back;
+- check 1 step 3 showed that the page Umi served, with its `umi.js`, is gone.
+
+Two things that look like Umi, and aren't leftovers of the switch:
+- The lock file still names one package by Umi's authors, `@umijs/route-utils` ([package-lock.json, line 219](../../package-lock.json#L219)). ProComponents depends on it, not this app: ProComponents' side menu is built with its `transformRoute`. It leaves only if ProComponents does, and the app never imports it.
+- Umi is still named, as words, in the Welcome page's "Learn umi" card, upstream's cheat sheets (`docs/cheatsheet.*.md`), the README's two badges, and `scripts/i18n-remove.js`, which writes Umi imports as text. These are open items of Step 7.
+
+1. Look for Umi in `package.json`.
+
+   ```
+   echo "== Check 2, step 1 ==" && grep -n -i "umi" package.json
+   ```
+
+   - Purpose: show every line of `package.json` that mentions Umi.
+   - Breakdown: `grep` searches a file; `-n` prints line numbers; `-i` ignores case, so `Umi`, `umi` and `UMI` all match.
+   - Expect: the label only. Before plan 2, `package.json` listed `@umijs/max` and three other Umi packages, scripts such as `"start": "cross-env UMI_ENV=dev max dev"`, and a `create-umi` block (settings for Umi's project generator).
+2. Look for Umi's own files.
+
+   ```
+   echo "== Check 2, step 2 ==" && ls -d config/config.ts mock src/.umi
+   ```
+
+   - Purpose: look for Umi's configuration, its fake API folder and its generated folder.
+   - Breakdown: `ls -d` lists the names given, not what's inside them.
+   - Expect: the label, then three errors: `ls: cannot access 'config/config.ts': No such file or directory`, and the same for `mock` and for `src/.umi`.
+
+### Check 3: logging in shows the app's own logo, a footer naming Vite and React Router, and the fake API answering calls to the backend's address
+
+Stories: WFND.D4.DV.J4.A4 (the site looks the same), WSEC.D5.DV.J1.A1 (the app serves its own files). Why:
+- the logo is the app's own file now, no longer Alibaba's (Decision 29);
+- the footer names the tools the app runs on (Decision 24);
+- since plan 2 the app sends its API calls to the backend's address, `http://localhost:8000` (Decisions 18 and 22), and the fake API answers them inside the browser, so your running backend never sees them.
+
+No automated test shows the last of these to a person; the Network panel does. The font, the app's own copy since Decision 30, needs no person: an end-to-end test (FE) loads all five weights with the internet blocked (`e2e/safety-net/own-files.spec.ts`).
+
+1. In the Incognito window, open:
+
+   ```
+   http://127.0.0.1:5173/user/login
+   ```
+
+   Expect: the login page.
+2. If the login page is in Chinese (its button reads 登 录), hover over the language icon at the top right (a 文 beside an A) and click **English**.
+   Expect: the page reloads in English: its fields read `Username: admin or user` and `Password: ant.design`, its button `Login`. Already English? Nothing to do.
+3. Open the browser's developer tools (F12), their **Network** tab, and type `8000/api` in its filter box, which keeps only the calls to the backend's address. Keep the tools open.
+4. Log in as `admin`: type the username
+
+   ```
+   admin
+   ```
+
+   and the password
+
+   ```
+   ant.design
+   ```
+
+   then click **Login**.
+   Expect: after 4 to 6 seconds, the Analysis dashboard at `http://127.0.0.1:5173/dashboard/analysis` (a login with no `redirect` goes to `/`, which redirects there).
+5. Look at the Network tab's rows.
+   Expect: four rows, each with Status `200` and `(ServiceWorker)` in its Size column:
+   - `account`, the login;
+   - `currentUser`, twice: once at the login and once as the dashboard loads;
+   - `fake_analysis_chart_data`, the dashboard's figures.
+
+   Click a `currentUser` row: its Request URL is `http://localhost:8000/api/currentUser`. The page is at 127.0.0.1:5173, the calls go to the backend's address, and the service worker (the fake API) answers them.
+6. Look at the top left of the header.
+   Expect: the Ant Design logo, a blue and red diamond, beside "Ant Design Pro", from [public/logo.svg](../../public/logo.svg).
+7. Scroll to the bottom of the page.
+   Expect: "Ant Design Pro ©" and the current year, and under it, separated by thin lines:
+   - `ver 6.0.3` (upstream's version in `package.json`, not this repository's) and 7 characters of the current commit;
+   - `Vite 8.4.4`;
+   - `React Router 8.5.5`;
+   - `GitHub`.
+
+   Umi showed "Umi 4.7.27" and "Utoo 1.5.31" there ([src/components/Footer/index.tsx, line 96](../../src/components/Footer/index.tsx#L96)).
+
+### Check 4: saving a file changes the open page by itself, without restarting the app
+
+Stories: WFND.D1.DV.J1.A2 (a saved file shows in the running app). Why: plan 2 replaced the dev server, and no automated test edits a file while the app runs. Vite watches the project folder Docker shares with the container. For this page, an unnamed component, it reloads the page; for named components React updates them in place.
+
+1. In the Incognito window, open:
+
+   ```
+   http://127.0.0.1:5173/user/login
+   ```
+
+   If it's in Chinese (button 登 录), hover over the 文A icon at the top right and click **English**. Log in as `admin`: type the username
+
+   ```
+   admin
+   ```
+
+   and the password
+
+   ```
+   ant.design
+   ```
+
+   then click **Login**.
+   Expect: the Analysis dashboard.
+2. Open:
+
+   ```
+   http://127.0.0.1:5173/exception/500
+   ```
+
+   Expect: **500** and `Sorry, something went wrong.`
+3. In the editor, open [src/pages/exception/500/index.tsx, line 9](../../src/pages/exception/500/index.tsx#L9), change `Sorry, something went wrong.` to `Sorry, something went wrong (edited).`, and save.
+   Expect: within a few seconds, without touching the browser, the page shows `Sorry, something went wrong (edited).`
+4. Change it back to `Sorry, something went wrong.` and save.
+   Expect: within a few seconds, the page shows `Sorry, something went wrong.` again, and the file is as it was (the editor shows no change against git on that line).
+
+### Check 5: the workplace's quick-start box shows only "Add", as under Umi
+
+Stories: WFND.D4.DV.J4.A4 (the site looks the same). Why: the one unplanned difference the before-and-after screenshots found (Step 7). Upstream's page gives six shortcuts an empty address. Umi's `Link` drew nothing for those, while React Router's would draw six links leading nowhere. Our `Link` hides them, as Umi's did ([src/platform/router/Link.tsx, line 18](../../src/platform/router/Link.tsx#L18); Decision 27). No end-to-end test looks at this box.
+
+1. In the Incognito window, open:
+
+   ```
+   http://127.0.0.1:5173/user/login
+   ```
+
+   If it's in Chinese (button 登 录), hover over the 文A icon at the top right and click **English**. Log in as `admin`: type the username
+
+   ```
+   admin
+   ```
+
+   and the password
+
+   ```
+   ant.design
+   ```
+
+   then click **Login**.
+   Expect: the Analysis dashboard, with **Dashboard** already open in the menu, showing Analysis, Monitor and Workplace under it.
+2. Click **Workplace** under Dashboard (not Dashboard itself, which would close it).
+   Expect: the page "Workplace", tab "Workplace - Ant Design Pro". On the right, the box 快速开始 / 便捷导航 ("quick start") holds only a blue **+ 添加** ("Add") button; no links named 操作一 to 操作六.
+
+### Check 6: the monitor page's world map comes from the app itself, never from jsDelivr
+
+Stories: WSEC.D5.DV.J1.A1 (the app serves its own files). Why: the world map was fetched from `cdn.jsdelivr.net`, which told that server every visitor's address. It is now the app's own copy of world-atlas 2.0.2, ISC-licensed, with its notice beside it ([public/maps/world-atlas-LICENSE](../../public/maps/world-atlas-LICENSE); Decisions 28 and 29). The end-to-end test runs with the internet blocked, so only a person sees the map drawn.
+
+1. In the Incognito window, open:
+
+   ```
+   http://127.0.0.1:5173/user/login
+   ```
+
+   If it's in Chinese (button 登 录), hover over the 文A icon at the top right and click **English**. Log in as `admin`: type the username
+
+   ```
+   admin
+   ```
+
+   and the password
+
+   ```
+   ant.design
+   ```
+
+   then click **Login**.
+   Expect: the Analysis dashboard.
+2. Open the developer tools (F12), the **Network** tab, and type `countries` in its filter box.
+3. Click **Monitor** under Dashboard in the menu.
+   Expect: in the card 活动实时交易情况 ("live trading of the campaign"), a world map with the countries drawn. In the Network tab, two rows named `countries-110m.json`, both Status `200`, both with Request URL `http://127.0.0.1:5173/maps/countries-110m.json` (click each to see it):
+   - one with `(ServiceWorker)` in its Size column: the page's request, which the fake API's service worker received;
+   - one with a gear icon: the service worker fetching the real file for the page, because the fake API answers only the API's calls and passes everything else through ([public/mockServiceWorker.js, line 533](../../public/mockServiceWorker.js#L533)).
+
+   Both are this app's own address, not `cdn.jsdelivr.net`. (The map's other data, on Alibaba's servers, waits for the unlicensed files' own plan, Decision 29.)
+
+### Check 7: switching language changes the page in place, and the choice survives a reload
+
+Stories: WFND.D4.DV.J4.A2 (the languages behave as before). Why: since Step 6 the languages are our own (react-intl 13, Decision 3). The header's language menu switches without reloading, and saves the choice in this browser under `locale` (Umi saved it under `umi_locale`).
+
+1. In the Incognito window, open:
+
+   ```
+   http://127.0.0.1:5173/user/login
+   ```
+
+   If it's in Chinese (button 登 录), hover over the 文A icon at the top right and click **English**. Log in as `admin`: type the username
+
+   ```
+   admin
+   ```
+
+   and the password
+
+   ```
+   ant.design
+   ```
+
+   then click **Login**.
+   Expect: the Analysis dashboard, in English: the menu's first item reads **Welcome**.
+2. In the header, hover over the globe (between the branch icon and ProUser) and click **简体中文**.
+   Expect: the page doesn't go blank, and the menu's first item reads **欢迎**. In the developer tools' **Application** tab, **Local storage**, `http://127.0.0.1:5173`: `locale` is `zh-CN`.
+3. Reload the page (F5).
+   Expect: still **欢迎**, and `locale` still `zh-CN`.
+
+### Check 8: as `user`, the Admin page says "no access" in place, in English and then in Chinese
+
+Stories: WADM.D4.US.J4.A2 (a page my role can't open says so plainly, in my language, keeping its address). Why: the access rule `canAdmin` closes the Admin pages to `user`. Our layout shows a 403 in place of the page, keeping the address, in the chosen language (Umi's was in Chinese only; Decision 12).
+
+1. In the Incognito window, open:
+
+   ```
+   http://127.0.0.1:5173/user/login
+   ```
+
+   If it's in Chinese (button 登 录), hover over the 文A icon at the top right and click **English**. Log in as `user` (it replaces whoever the fake API had logged in): type the username
+
+   ```
+   user
+   ```
+
+   and the password
+
+   ```
+   ant.design
+   ```
+
+   then click **Login**.
+   Expect: the Analysis dashboard.
+2. The starting state: who is logged in.
+   Expect: in the developer tools' **Application** tab, **Local storage**, `fake-api:access` is `"user"`. The menu's top-level items read Welcome, Dashboard, Form, List, Profile, Result, Exception, Account, AI Assistant, with no **Admin** (Dashboard is open, showing Analysis, Monitor and Workplace under it).
+3. Open:
+
+   ```
+   http://127.0.0.1:5173/admin/sub-page
+   ```
+
+   Expect: the address stays `http://127.0.0.1:5173/admin/sub-page`. Inside the usual layout: a picture, **403**, `Sorry, you are not authorized to access this page.` and a **Back Home** button.
+4. Hover over the globe in the header and click **简体中文**.
+   Expect: the same address; **403**, `抱歉，你无权访问该页面` and the button **返回首页**.
+
+### Check 9: logged out, opening a page goes to the login page, and logging in returns to it
+
+Stories: WFND.D4.DV.J4.A2 (not logged in, a page sends me to the login page). Why: since Step 5 one rule in one place sends a logged-out visit to the login page, remembering where it was going ([src/platform/auth/RequireUser.tsx, line 23](../../src/platform/auth/RequireUser.tsx#L23), with [src/platform/auth/loginPath.ts, line 17](../../src/platform/auth/loginPath.ts#L17)), as Umi's start-up did. Logging out is also where Step 7's rare flaky test failed.
+
+1. In the Incognito window, open:
+
+   ```
+   http://127.0.0.1:5173/user/login
+   ```
+
+   If it's in Chinese (button 登 录), hover over the 文A icon at the top right and click **English**. Log in as `user`: type the username
+
+   ```
+   user
+   ```
+
+   and the password
+
+   ```
+   ant.design
+   ```
+
+   then click **Login**.
+   Expect: the Analysis dashboard.
+2. Hover over **ProUser** at the top right and click **退出登录** ("log out"; that menu is upstream's, in Chinese in every language).
+   Expect: within a second or two, the login page at `http://127.0.0.1:5173/user/login?redirect=%2Fdashboard%2Fanalysis`, and in the **Application** tab, `fake-api:access` is `""` (nobody). If the page is still on the dashboard after 5 seconds with the menu open, that's the open flaky failure: note the time and the address, then open `http://127.0.0.1:5173/user/login` and carry on.
+3. Open:
+
+   ```
+   http://127.0.0.1:5173/list/basic-list
+   ```
+
+   Expect: the login page instead, at `http://127.0.0.1:5173/user/login?redirect=%2Flist%2Fbasic-list`.
+4. Log in as `user`: type the username
+
+   ```
+   user
+   ```
+
+   and the password
+
+   ```
+   ant.design
+   ```
+
+   then click **Login**.
+   Expect: the page "Basic List", at `http://127.0.0.1:5173/list/basic-list`, tab "Basic List - Ant Design Pro".
+5. Stop the app.
+
+   ```
+   echo "== Check 9, step 5 ==" && make down
+   ```
+
+   - Purpose: stop the app and remove its container, network and anonymous volume.
+   - Breakdown: `make down` runs `docker compose -p react-clean-example down -v --remove-orphans`; `-v` removes the anonymous `node_modules` volume, and `--remove-orphans` any container left from an older set-up.
+   - Expect: the label, then lines ending `Removed` for `react-clean-example-app-1` and `react-clean-example_default`.
 
 Human checks end here.

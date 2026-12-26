@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { history, Link } from '@umijs/max';
 import {
   Button,
   Col,
@@ -15,6 +14,8 @@ import {
 import type { Store } from 'antd/es/form/interface';
 import type { FC } from 'react';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
+import Link from '@/platform/router/Link';
 import { fakeRegister } from './service';
 import useStyles from './styles';
 
@@ -67,6 +68,8 @@ const Register: FC = () => {
   const confirmDirty = false;
   let interval: number | undefined;
   const queryClient = useQueryClient();
+  // Umi's `history.push` until plan 2's Step 7.
+  const navigate = useNavigate();
 
   const passwordStatusMap = {
     ok: (
@@ -120,9 +123,9 @@ const Register: FC = () => {
       if (data.status === 'ok') {
         queryClient.invalidateQueries({ queryKey: ['current-user'] });
         message.success('注册成功！');
-        history.push({
-          pathname: `/user/register-result?account=${params.mail}`,
-        });
+        // The same address as one string: React Router refuses a `?` inside
+        // `pathname`, which Umi's history let through.
+        navigate(`/user/register-result?account=${params.mail}`);
       }
     },
   });
@@ -311,7 +314,7 @@ const Register: FC = () => {
             >
               <span>注册</span>
             </Button>
-            <Link to="/user/login" prefetch>
+            <Link to="/user/login">
               <span>使用已有账户登录</span>
             </Link>
           </div>

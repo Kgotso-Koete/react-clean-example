@@ -1,0 +1,9 @@
+{
+  "name": "openapi-types",
+  "private": true,
+  "description": "Writes the API's TypeScript types from its OpenAPI schema (plan 2, Decision 20). Kept apart from the app because openapi-typescript needs TypeScript 5's compiler, and the app runs TypeScript 7. Run with `make api-types`; never edit its output by hand.",
+  "dependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

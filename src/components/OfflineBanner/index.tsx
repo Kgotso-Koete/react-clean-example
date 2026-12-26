@@ -1,6 +1,6 @@
-import { getIntl } from '@umijs/max';
 import { Alert } from 'antd';
 import { useSyncExternalStore } from 'react';
+import { getIntl } from '@/platform/i18n';
 
 const subscribeOnlineStatus = (callback: () => void) => {
   window.addEventListener('online', callback);

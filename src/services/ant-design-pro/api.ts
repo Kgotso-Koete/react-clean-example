@@ -1,6 +1,8 @@
-// @ts-ignore
-/* eslint-disable */
-import { request } from '@umijs/max';
+// Written by upstream's generator (`npm run openapi`, Umi's OpenAPI plugin)
+// until plan 2's Step 3; since then ordinary application code over our own
+// `request`, keeping the generated functions' names so the files that import
+// them don't change (Decision 7). Only the API's types are still generated.
+import { request } from '@/platform/request';
 
 /** 获取当前的用户 GET /api/currentUser */
 export async function currentUser(options?: { [key: string]: any }) {

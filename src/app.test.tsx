@@ -1,25 +1,28 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+// Unit tests (FU) for src/app.tsx, Umi's start-up settings.
+//
+// Until react-clean-example's plan 2, Step 5, this file held upstream's six
+// tests of getInitialState, which Umi ran at start-up. getInitialState went
+// with Umi's initialState (Decision 5), and each test moved, behaviour for
+// behaviour, to the code that now does its job:
+// - the person fetched when not on the login page, without an error message:
+//   src/platform/auth/currentUser.test.tsx and RequireUser.test.tsx
+// - a 401 sending the visit to the login page, the address encoded:
+//   src/platform/auth/RequireUser.test.tsx and loginPath.test.ts
+// - nobody fetched on the login page: src/platform/auth/RequireUser.test.tsx
+// - the settings starting as config/defaultSettings.ts:
+//   src/platform/layout/settings.test.tsx
+// - fetchUserInfo returning the person: src/platform/auth/currentUser.test.tsx
+import { useQueryClient } from '@tanstack/react-query';
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-react';
+import { useIntl } from '@/platform/i18n';
+import { useLayoutSettings } from '@/platform/layout/settings';
+import { rootContainer } from './app';
 
-// Mock all heavy dependencies before importing app
-const mockReplace = vi.fn();
-const mockHistory = {
-  location: {
-    pathname: '/welcome',
-    search: '',
-    hash: '',
-  },
-  replace: mockReplace,
-};
-
-const mockQueryCurrentUser = vi.fn();
-
-vi.mock('@umijs/max', () => ({
-  history: mockHistory,
+// Heavy dependencies app.tsx imports, mocked before importing it (vi.mock is
+// hoisted above the imports).
+vi.mock('react-router', () => ({
   Link: ({ children }: any) => children,
-}));
-
-vi.mock('@/services/ant-design-pro/api', () => ({
-  currentUser: mockQueryCurrentUser,
 }));
 
 vi.mock('@/components', () => ({
@@ -36,111 +39,53 @@ vi.mock('@ant-design/pro-components', () => ({
   SettingDrawer: () => null,
 }));
 
-vi.mock('@ant-design/icons', () => ({
-  LinkOutlined: () => null,
+// Our layout and login check (plan 2, steps 4 and 5), which app.tsx puts
+// around the routes; these tests are about rootContainer.
+vi.mock('@/platform/layout/Layout', () => ({
+  default: () => null,
 }));
 
-vi.mock('./requestErrorConfig', () => ({
-  errorConfig: {},
+vi.mock('@/platform/auth/RequireUser', () => ({
+  default: () => null,
 }));
 
-vi.mock('../config/defaultSettings', () => ({
-  default: { navTheme: 'light' },
-}));
+// Plan 2, Step 5: rootContainer gives every page our TanStack Query client
+// and the layout settings, as Umi's react-query plugin and its initialState
+// did (src/.umi/plugin-reactQuery/runtime.tsx).
+// A page that needs both, as upstream's pages and our layout do.
+function APage() {
+  const client = useQueryClient();
+  const { drawerOpen } = useLayoutSettings();
+  return (
+    <p>
+      {client ? 'has a client' : 'no client'},{' '}
+      {drawerOpen ? 'drawer open' : 'drawer closed'}
+    </p>
+  );
+}
 
-describe('app getInitialState', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockHistory.location = {
-      pathname: '/welcome',
-      search: '',
-      hash: '',
-    };
+describe('app rootContainer', () => {
+  it('gives the pages a TanStack Query client and the layout settings', async () => {
+    const screen = await render(rootContainer(<APage />));
+
+    await expect
+      .element(screen.getByText('has a client, drawer closed'))
+      .toBeVisible();
   });
 
-  it('should fetch currentUser when not on login page', async () => {
-    const { getInitialState } = await import('./app');
-    mockQueryCurrentUser.mockResolvedValue({
-      data: {
-        name: 'Test User',
-        access: 'admin',
-      },
-    });
+  // Plan 2, Step 6: and their language, as Umi's language plugin did
+  // (src/.umi/plugin-locale/runtime.tsx).
+  it("gives the pages the chosen language's messages", async () => {
+    localStorage.setItem('locale', 'en-US');
 
-    const state = await getInitialState();
+    const screen = await render(rootContainer(<AWelcome />));
 
-    expect(mockQueryCurrentUser).toHaveBeenCalled();
-    expect(state.currentUser).toEqual({
-      name: 'Test User',
-      access: 'admin',
-    });
-    expect(state.settingDrawerOpen).toBe(false);
-    expect(state.fetchUserInfo).toBeDefined();
-  });
-
-  it('should redirect to login when currentUser fetch fails (401)', async () => {
-    const { getInitialState } = await import('./app');
-    mockQueryCurrentUser.mockRejectedValue(new Error('401 Unauthorized'));
-
-    const state = await getInitialState();
-
-    expect(mockReplace).toHaveBeenCalledWith(
-      expect.stringContaining('/user/login?redirect='),
-    );
-    expect(state.currentUser).toBeUndefined();
-  });
-
-  it('should not fetch currentUser on login page', async () => {
-    const { getInitialState } = await import('./app');
-    mockHistory.location = {
-      pathname: '/user/login',
-      search: '',
-      hash: '',
-    };
-
-    const state = await getInitialState();
-
-    expect(mockQueryCurrentUser).not.toHaveBeenCalled();
-    expect(state.currentUser).toBeUndefined();
-    expect(state.fetchUserInfo).toBeDefined();
-  });
-
-  it('should encode redirect path correctly on 401', async () => {
-    const { getInitialState } = await import('./app');
-    mockHistory.location = {
-      pathname: '/admin/users',
-      search: '?page=2',
-      hash: '#section',
-    };
-    mockQueryCurrentUser.mockRejectedValue(new Error('401'));
-
-    await getInitialState();
-
-    expect(mockReplace).toHaveBeenCalledWith(
-      `/user/login?redirect=${encodeURIComponent('/admin/users?page=2#section')}`,
-    );
-  });
-
-  it('should include default settings in initial state', async () => {
-    const { getInitialState } = await import('./app');
-    mockQueryCurrentUser.mockResolvedValue({
-      data: { name: 'User' },
-    });
-
-    const state = await getInitialState();
-
-    expect(state.settings).toEqual({ navTheme: 'light' });
-  });
-
-  it('fetchUserInfo should return user data on success', async () => {
-    const { getInitialState } = await import('./app');
-    mockQueryCurrentUser.mockResolvedValue({
-      data: { name: 'Fetched User', access: 'user' },
-    });
-
-    const state = await getInitialState();
-
-    const user = await state.fetchUserInfo?.();
-    expect(user).toEqual({ name: 'Fetched User', access: 'user' });
+    await expect.element(screen.getByText('Welcome')).toBeVisible();
+    localStorage.removeItem('locale');
   });
 });
+
+// A page with one translated word.
+function AWelcome() {
+  return <p>{useIntl().formatMessage({ id: 'menu.welcome' })}</p>;
+}

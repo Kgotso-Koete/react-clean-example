@@ -7,9 +7,9 @@ import {
   StepsForm,
 } from '@ant-design/pro-components';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { FormattedMessage, useIntl } from '@umijs/max';
 import { Modal, message } from 'antd';
 import React, { cloneElement, useCallback, useState } from 'react';
+import { FormattedMessage, useIntl } from '@/platform/i18n';
 import { updateRule } from '@/services/ant-design-pro/api';
 
 type UpdateFormProps = {

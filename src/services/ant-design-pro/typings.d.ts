@@ -1,101 +1,28 @@
-// @ts-ignore
-/* eslint-disable */
+// The API's types, under the names the app uses (API.CurrentUser and so on).
+//
+// Upstream's generator (`npm run openapi`, Umi's OpenAPI plugin) wrote this
+// file until plan 2's Step 3. Since then the types themselves are generated
+// by openapi-typescript into schema.generated.d.ts (`make api-types`,
+// Decisions 7 and 20; never edited by hand), and this hand-written file only
+// gives each one its old name, so the files that use them don't change.
+//
+// One difference: the generated NoticeIconItemType is a plain string, where
+// upstream's generator wrote 'notification' | 'message' | 'event'. The schema
+// lists those three values, but also gives the string an empty "properties",
+// and openapi-typescript then writes `string`. Nothing in the app reads it.
 
 declare namespace API {
-  type CurrentUser = {
-    name?: string;
-    avatar?: string;
-    userid?: string;
-    email?: string;
-    signature?: string;
-    title?: string;
-    group?: string;
-    tags?: { key?: string; label?: string }[];
-    notifyCount?: number;
-    unreadCount?: number;
-    country?: string;
-    access?: string;
-    geographic?: {
-      province?: { label?: string; key?: string };
-      city?: { label?: string; key?: string };
-    };
-    address?: string;
-    phone?: string;
-  };
+  type Schemas = import('./schema.generated').components['schemas'];
 
-  type LoginResult = {
-    status?: string;
-    type?: string;
-    currentAuthority?: string;
-  };
-
-  type PageParams = {
-    current?: number;
-    pageSize?: number;
-  };
-
-  type RuleListItem = {
-    key?: number;
-    disabled?: boolean;
-    href?: string;
-    avatar?: string;
-    name?: string;
-    owner?: string;
-    desc?: string;
-    callNo?: number;
-    status?: number;
-    updatedAt?: string;
-    createdAt?: string;
-    progress?: number;
-  };
-
-  type RuleList = {
-    data?: RuleListItem[];
-    /** 列表的内容总数 */
-    total?: number;
-    success?: boolean;
-  };
-
-  type FakeCaptcha = {
-    code?: number;
-    status?: string;
-  };
-
-  type LoginParams = {
-    username?: string;
-    password?: string;
-    autoLogin?: boolean;
-    type?: string;
-  };
-
-  type ErrorResponse = {
-    /** 业务约定的错误码 */
-    errorCode: string;
-    /** 业务上的错误信息 */
-    errorMessage?: string;
-    /** 业务上的请求是否成功 */
-    success?: boolean;
-  };
-
-  type NoticeIconList = {
-    data?: NoticeIconItem[];
-    /** 列表的内容总数 */
-    total?: number;
-    success?: boolean;
-  };
-
-  type NoticeIconItemType = 'notification' | 'message' | 'event';
-
-  type NoticeIconItem = {
-    id?: string;
-    extra?: string;
-    key?: string;
-    read?: boolean;
-    avatar?: string;
-    title?: string;
-    status?: string;
-    datetime?: string;
-    description?: string;
-    type?: NoticeIconItemType;
-  };
+  type CurrentUser = Schemas['CurrentUser'];
+  type LoginResult = Schemas['LoginResult'];
+  type PageParams = Schemas['PageParams'];
+  type RuleListItem = Schemas['RuleListItem'];
+  type RuleList = Schemas['RuleList'];
+  type FakeCaptcha = Schemas['FakeCaptcha'];
+  type LoginParams = Schemas['LoginParams'];
+  type ErrorResponse = Schemas['ErrorResponse'];
+  type NoticeIconList = Schemas['NoticeIconList'];
+  type NoticeIconItemType = Schemas['NoticeIconItemType'];
+  type NoticeIconItem = Schemas['NoticeIconItem'];
 }

@@ -12,17 +12,13 @@ import {
   ProFormCheckbox,
   ProFormText,
 } from '@ant-design/pro-components';
-import {
-  FormattedMessage,
-  Helmet,
-  SelectLang,
-  useIntl,
-  useModel,
-} from '@umijs/max';
+import { useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Tabs } from 'antd';
 import { createStyles } from 'antd-style';
-import React, { startTransition, useState } from 'react';
+import React, { useState } from 'react';
 import { Footer } from '@/components';
+import { refreshCurrentUser } from '@/platform/auth/currentUser';
+import { FormattedMessage, SelectLang, useIntl } from '@/platform/i18n';
 import { login } from '@/services/ant-design-pro/api';
 import { getFakeCaptcha } from '@/services/ant-design-pro/login';
 import Settings from '../../../../config/defaultSettings';
@@ -130,22 +126,16 @@ const LoginMessage: React.FC<{
 const Login: React.FC = () => {
   const [userLoginState, setUserLoginState] = useState<API.LoginResult>({});
   const [type, setType] = useState<string>('account');
-  const { initialState, setInitialState } = useModel('@@initialState');
+  const queryClient = useQueryClient();
   const { styles } = useStyles();
   const { message } = App.useApp();
   const intl = useIntl();
 
-  const fetchUserInfo = async () => {
-    const userInfo = await initialState?.fetchUserInfo?.();
-    if (userInfo) {
-      startTransition(() => {
-        setInitialState((s) => ({
-          ...s,
-          currentUser: userInfo,
-        }));
-      });
-    }
-  };
+  // Fetches the logged-in person again after logging in. Until plan 2's
+  // Step 5 this asked Umi's initialState (fetchUserInfo, then
+  // setInitialState); since then the person is a TanStack Query query
+  // (Decision 5).
+  const fetchUserInfo = () => refreshCurrentUser(queryClient);
 
   const handleSubmit = async (values: API.LoginParams) => {
     try {
@@ -177,15 +167,14 @@ const Login: React.FC = () => {
 
   return (
     <div className={styles.container}>
-      <Helmet>
-        <title>
-          {intl.formatMessage({
-            id: 'menu.login',
-            defaultMessage: '登录页',
-          })}
-          {Settings.title && ` - ${Settings.title}`}
-        </title>
-      </Helmet>
+      {/* React 19 puts a <title> in the page's head itself; Umi's Helmet
+          did until plan 2's Step 7. React wants it as one string. */}
+      <title>
+        {`${intl.formatMessage({
+          id: 'menu.login',
+          defaultMessage: '登录页',
+        })}${Settings.title ? ` - ${Settings.title}` : ''}`}
+      </title>
       <Lang />
       <div
         style={{

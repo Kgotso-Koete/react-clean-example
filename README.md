@@ -6,7 +6,7 @@ This fork of https://github.com/ant-design/ant-design-pro is becoming the fronte
 
 Everything runs in Docker through `make`: the app, every check and every test. Your machine needs only Docker, make, git and the pre-commit tool (https://pre-commit.com/#install), never Node or npm. The Docker image pins Node and every dependency; the first build takes a few minutes. See the `Makefile` for every command, each explained.
 
-Start the app in the background, with the fake API, at http://127.0.0.1:8000 (log in with `admin` or `user`, password `ant.design`):
+Start the app in the background, with the fake API, at http://127.0.0.1:5173 (log in with `admin` or `user`, password `ant.design`):
 ```shell
 make upd
 ```

@@ -68,7 +68,9 @@ vi.mock('antd', async () => {
   };
 });
 
-vi.mock('@umijs/max', () => ({
+// Plan 2, Step 6: the page's languages are our own, so the stand-in moved
+// from '@umijs/max' to '@/platform/i18n'.
+vi.mock('@/platform/i18n', () => ({
   useIntl: () => ({
     formatMessage: vi.fn(({ defaultMessage }) => defaultMessage),
   }),
