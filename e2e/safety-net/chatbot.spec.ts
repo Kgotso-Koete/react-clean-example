@@ -28,11 +28,18 @@ test.describe('AI Assistant page', () => {
   test(
     'the chatbot answers with the fake AI service',
     STORIES,
-    async ({ page }) => {
-      // The fake. page.route() is asked before the safety-net fixture's
-      // context.route(), which would otherwise block this call.
+    async ({ context, page }) => {
+      // The fake, on the browser context, as the safety-net fixture's block
+      // is. Playwright asks the routes registered last first, so this one
+      // answers before the fixture's would block the call
+      // (https://playwright.dev/docs/api/class-browsercontext#browser-context-route).
+      // Not page.route(): since plan 2's Step 2 the fake API's service worker
+      // (MSW) passes the page's outside calls on by making them itself, and
+      // Playwright shows a service worker's own requests to context.route()
+      // only (https://playwright.dev/docs/service-workers, "Network Events
+      // and Routing").
       let calls = 0;
-      await page.route(CHAT_API, async (route) => {
+      await context.route(CHAT_API, async (route) => {
         if (route.request().method() === 'OPTIONS') {
           return route.fulfill({ status: 204, headers: CORS_HEADERS });
         }

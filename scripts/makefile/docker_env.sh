@@ -27,9 +27,9 @@ set -eu -o pipefail
   echo "HOST_GID=$(id -g)"
 } > .env
 
-# The folders inside the project where the stacks put a volume of their own
-# (node_modules, and in the test stack .turbopack and src/.umi). When such a
-# folder is missing, Docker creates it in the project folder owned by root, and
-# the developer's app could then no longer write src/.umi. Creating them here,
-# as the developer, keeps them the developer's on a fresh clone.
-mkdir -p node_modules .turbopack src/.umi
+# The folder inside the project where the stacks put a volume of their own
+# (node_modules). When it's missing, Docker creates it in the project folder
+# owned by root; creating it here, as the developer, keeps it the developer's
+# on a fresh clone. (Until plan 2's Step 7 removed Umi, the test stack also
+# had volumes over .turbopack and src/.umi, made here too.)
+mkdir -p node_modules

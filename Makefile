@@ -44,7 +44,7 @@ docker-env:
 	$(DOCKER_ENV)
 
 # Builds the image and starts the app in the background, at
-# http://127.0.0.1:8000 (APP_PORT in env.example). --force-recreate starts a
+# http://127.0.0.1:5173 (APP_PORT in env.example). --force-recreate starts a
 # fresh container every time; --renew-anon-volumes gives it a fresh, empty
 # volume over the project's node_modules, so no cache from an earlier run is
 # carried over.
@@ -86,15 +86,9 @@ logs:
 # (bash -e), with that tool's own output:
 #   1. biome lint: Biome's linter in its read-only form, which never rewrites a
 #      file (`npm run biome` would: it runs `biome check --write`)
-#   2. max setup, then tsc --noEmit: the TypeScript type check, writing
-#      nothing itself. Umi's types (what `@umijs/max` exports, such as
-#      `history`) live in the generated src/.umi/, which a fresh clone doesn't
-#      have; upstream makes it in `npm install`'s prepare step (`max setup`),
-#      which the image skips (--ignore-scripts, see the Dockerfile). So
-#      `max setup` makes it first; it writes only into src/.umi/, which git
-#      ignores. Without it, tsc fails on a fresh clone (78 errors on a clean
-#      copy), which is why GitHub's build-and-test failed
-#      (docs/plans/1-docker-safety-net.md, Step 9).
+#   2. tsc --noEmit: the TypeScript type check, writing nothing. (Until plan
+#      2's Step 7 removed Umi, `max setup` ran first to generate Umi's types
+#      into src/.umi/, which a fresh clone doesn't have.)
 #   3. antd lint ./src: antd's own checks (deprecated or problematic usage)
 #   4. vitest run: the unit tests. Until plan 3 separates unit from
 #      integration tests, upstream's Vitest tests count as unit tests, since
@@ -103,7 +97,6 @@ logs:
 check: docker-env
 	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app bash -euc '\
 		echo "==> biome lint"; biome lint; \
-		echo "==> max setup (Umi'"'"'s generated types, for tsc)"; max setup; \
 		echo "==> tsc --noEmit"; tsc --noEmit; \
 		echo "==> antd lint ./src"; antd lint ./src; \
 		echo "==> vitest run (unit tests)"; vitest run'
@@ -123,11 +116,17 @@ check: docker-env
 # land in e2e-out/ in the project folder.
 #
 # Playwright runs one end-to-end test at a time (--workers=1, here and in
-# test-docker-file): upstream's fake API remembers a single login for the whole
-# server (`access` in mock/user.ts), so a test logging in as `user`, or logging
-# out, beside an `admin` test would change who the `admin` test is logged in as.
-# One at a time, each test logs in as whoever it needs at its own start
-# (docs/plans/1-docker-safety-net.md, Step 5).
+# test-docker-file). Plan 1 chose it because upstream's fake API remembered a
+# single login for the whole server, so a test logging in as `user`, or logging
+# out, beside an `admin` test changed who the `admin` test was logged in as
+# (docs/plans/1-docker-safety-net.md, Step 5). Since plan 2's Step 2 the fake
+# API (src/platform/mocks/) remembers one login per browser, and four workers
+# passed every test three times running in Step 7, in half the time, but on
+# an otherwise idle machine. One worker stays: the backend's Docker tests
+# often run on the same machine at the same time, and four browsers beside
+# them compete for CPU and memory, which makes tests time out now and then
+# (docs/plans/2-replace-umi.md, Decision 26). Each test still logs in as
+# whoever it needs at its own start.
 test-docker: docker-env
 	rc=0; \
 	$(DC_TEST_DOCKER) down -v --remove-orphans >/dev/null 2>&1 || true; \
@@ -211,3 +210,23 @@ commitlint: docker-env
 	  "") echo 'ERROR: msg is required, e.g. make commitlint msg=.git/COMMIT_EDITMSG' >&2; exit 2 ;; \
 	esac
 	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app commitlint --edit $(msg)
+
+# -----------------------------
+# Generating code (plan 2, Decisions 7 and 20)
+# -----------------------------
+.PHONY: api-types
+
+# Writes the API's TypeScript types from its OpenAPI schema, the one way that
+# file is ever written (never by hand). openapi-typescript runs from its own
+# folder in the image, /workspace/tools/openapi-types, with the TypeScript 5
+# it needs (the app runs TypeScript 7). It changes one file, the generated
+# src/services/ant-design-pro/schema.generated.d.ts; the hand-written
+# src/services/ant-design-pro/typings.d.ts gives its types the names the app
+# uses (API.CurrentUser and so on). The schema is upstream's
+# config/oneapi.json until the screens talk to the backend (plan 4):
+#   make api-types
+api-types: docker-env
+	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app \
+		/workspace/tools/openapi-types/node_modules/.bin/openapi-typescript \
+		config/oneapi.json \
+		--output src/services/ant-design-pro/schema.generated.d.ts

@@ -6,9 +6,9 @@ import {
   ProFormTextArea,
 } from '@ant-design/pro-components';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { FormattedMessage, useIntl } from '@umijs/max';
 import { Button, message } from 'antd';
 import type { FC } from 'react';
+import { FormattedMessage, useIntl } from '@/platform/i18n';
 import { addRule } from '@/services/ant-design-pro/api';
 
 interface CreateFormProps {

@@ -3,10 +3,13 @@ import {
   SettingOutlined,
   SkinOutlined,
 } from '@ant-design/icons';
-import { history, useModel } from '@umijs/max';
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import type { MenuProps } from 'antd';
 import { Spin } from 'antd';
-import React, { startTransition } from 'react';
+import React from 'react';
+import { type NavigateFunction, useNavigate } from 'react-router';
+import { forgetCurrentUser, useCurrentUser } from '@/platform/auth/currentUser';
+import { useLayoutSettings } from '@/platform/layout/settings';
 import { outLogin } from '@/services/ant-design-pro/api';
 import HeaderDropdown from '../HeaderDropdown';
 
@@ -35,12 +38,21 @@ const menuItems: MenuProps['items'] = [
   },
 ];
 
-const loginOut = async () => {
+// Since plan 2's Step 5 the person is forgotten here, after the API has
+// logged them out, so the login check (src/platform/auth/RequireUser.tsx)
+// can't fetch them back still logged in; until then Umi's initialState was
+// cleared first, in onMenuClick. Since Step 7 it's given React Router's
+// `navigate`, in place of Umi's `history`.
+const loginOut = async (
+  queryClient: QueryClient,
+  navigate: NavigateFunction,
+) => {
   try {
     await outLogin();
   } catch {
     // Local logout has already cleared user state; redirect should still proceed.
   }
+  forgetCurrentUser(queryClient);
   const { search, pathname } = window.location;
   const urlParams = new URL(window.location.href).searchParams;
   const searchParams = new URLSearchParams({
@@ -48,39 +60,35 @@ const loginOut = async () => {
   });
   const redirect = urlParams.get('redirect');
   if (window.location.pathname !== '/user/login' && !redirect) {
-    history.replace({
-      pathname: '/user/login',
-      search: searchParams.toString(),
-    });
+    navigate(
+      { pathname: '/user/login', search: searchParams.toString() },
+      { replace: true },
+    );
   }
 };
 
 export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
   children,
 }) => {
-  const { initialState, setInitialState } = useModel('@@initialState');
+  // The person and the layout settings, from Umi's initialState until plan
+  // 2's Step 5 (Decision 5).
+  const queryClient = useQueryClient();
+  const { currentUser } = useCurrentUser();
+  const { setDrawerOpen } = useLayoutSettings();
+  const navigate = useNavigate();
 
   const onMenuClick: MenuProps['onClick'] = (event) => {
     const { key } = event;
     if (key === 'logout') {
-      startTransition(() => {
-        setInitialState((s) => ({ ...s, currentUser: undefined }));
-      });
-      loginOut();
+      loginOut(queryClient, navigate);
       return;
     }
     if (key === 'theme') {
-      setInitialState((s) => ({ ...s, settingDrawerOpen: true }));
+      setDrawerOpen(true);
       return;
     }
-    history.push(`/account/${key}`);
+    navigate(`/account/${key}`);
   };
-
-  if (!initialState) {
-    return <Spin size="small" />;
-  }
-
-  const { currentUser } = initialState;
 
   if (!currentUser) {
     return <Spin size="small" />;

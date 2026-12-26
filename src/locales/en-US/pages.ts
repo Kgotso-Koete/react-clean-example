@@ -37,6 +37,9 @@ export default {
   'pages.welcome.infoCard.procomponents.title': 'Learn Pro Components',
   'pages.welcome.infoCard.procomponents.desc':
     'ProComponents provides higher-abstraction template components on top of Ant Design, with one-component-one-page philosophy.',
+  // The 403 inside the layout and on /exception/403 (react-clean-example,
+  // plan 2, Decision 12), the English the 403 page already showed.
+  'pages.403.subTitle': 'Sorry, you are not authorized to access this page.',
   'pages.404.subTitle': 'Sorry, the page you visited does not exist.',
   'pages.404.buttonText': 'Back Home',
   'pages.admin.subPage.title': 'This page can only be viewed by Admin',

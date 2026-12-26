@@ -3,10 +3,11 @@ import XMarkdown from '@ant-design/x-markdown';
 import '@ant-design/x-markdown/es/XMarkdown/index.css';
 import enUS from '@root/docs/cheatsheet.en-US.md';
 import zhCN from '@root/docs/cheatsheet.zh-CN.md';
-import { getLocale, useIntl, useModel } from '@umijs/max';
 import { Card } from 'antd';
 import hljs from 'highlight.js';
 import React from 'react';
+import { getLocale, useIntl } from '@/platform/i18n';
+import { useLayoutSettings } from '@/platform/layout/settings';
 
 import 'highlight.js/styles/github.css';
 import './Welcome.css';
@@ -148,8 +149,9 @@ const Welcome: React.FC = () => {
     (normalizedLocale.startsWith('zh')
       ? mdContent['zh-CN']
       : mdContent['en-US']);
-  const { initialState } = useModel('@@initialState');
-  const isDark = initialState?.settings?.navTheme === 'realDark';
+  // The layout settings, from Umi's initialState until plan 2's Step 5.
+  const { settings } = useLayoutSettings();
+  const isDark = settings?.navTheme === 'realDark';
 
   return (
     <PageContainer

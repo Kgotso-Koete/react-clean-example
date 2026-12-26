@@ -1,6 +1,7 @@
-import { Link, useSearchParams } from '@umijs/max';
 import { Button, Result } from 'antd';
 import React from 'react';
+import { useSearchParams } from 'react-router';
+import Link from '@/platform/router/Link';
 import useStyles from './style.style';
 
 const RegisterResult: React.FC<Record<string, unknown>> = () => {
@@ -12,7 +13,7 @@ const RegisterResult: React.FC<Record<string, unknown>> = () => {
       <Button size="large" type="primary">
         <span>查看邮箱</span>
       </Button>
-      <Link to="/" prefetch>
+      <Link to="/">
         <Button size="large">返回首页</Button>
       </Link>
     </div>

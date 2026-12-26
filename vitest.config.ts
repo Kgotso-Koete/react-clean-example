@@ -17,11 +17,17 @@ export default defineConfig({
       },
     },
   ],
+  // The settings the app reads as process.env.X are swapped for their values
+  // when it's built (vite.config.ts's `define`); the tests' browser has no
+  // `process`, so Vitest swaps them the same way (react-clean-example, plan
+  // 2, Step 3). An unset one becomes '', and the app's default applies.
+  define: {
+    'process.env.API_URL': JSON.stringify(process.env.API_URL ?? ''),
+  },
   resolve: {
     alias: {
       '@': join(__dirname, 'src'),
       '@root': join(__dirname),
-      '@@': join(__dirname, 'src', '.umi'),
     },
   },
   test: {
@@ -34,15 +40,12 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setupTests.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['node_modules', 'dist', '.umi'],
+    exclude: ['node_modules', 'dist'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
-        'src/.umi/**',
-        'src/.umi-test/**',
-        'src/.umi-production/**',
         'src/services/ant-design-pro/**',
         'src/**/*.d.ts',
         'src/**/index.style.ts',

@@ -40,10 +40,13 @@ services:
       # An empty volume over the project's own node_modules, so a node_modules
       # folder on the developer's machine (installed by another Node) is never
       # used; Node walks on up to the image's /workspace/node_modules instead.
-      # It's empty, so creating it costs nothing; Umi writes its caches there.
+      # It's empty, so creating it costs nothing; Vite writes its cache there
+      # (node_modules/.vite), as Umi did before plan 2's Step 7. Anonymous, so
+      # the test stack gets its own.
       - /workspace/app/node_modules
     ports:
       # Only on this machine (127.0.0.1), never on the network; APP_PORT in
-      # .env changes the machine's side, the container always listens on 8000.
-      - "127.0.0.1:${APP_PORT:-8000}:8000"
+      # .env changes the machine's side, the container always listens on 5173
+      # (vite.config.ts; 8000 until plan 2's Step 7, which is the backend's).
+      - "127.0.0.1:${APP_PORT:-5173}:5173"
     command: ["npm", "start"]

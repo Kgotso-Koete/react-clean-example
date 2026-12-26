@@ -1,4 +1,4 @@
-import { request } from '@umijs/max';
+import { request } from '@/platform/request';
 import type { BasicGood, BasicProgress } from './data.d';
 
 export async function queryBasicProfile(): Promise<{

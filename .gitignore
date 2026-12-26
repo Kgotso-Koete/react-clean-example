@@ -30,13 +30,6 @@ functions/*
 # claude code local settings
 .claude/settings.local.json
 
-# umi
-.umi
-.umi-production
-.umi-test
-.umi-undefined
-.turbopack
-
 # screenshot
 screenshot
 .firebase
@@ -61,6 +54,10 @@ logs/
 
 # downloaded reference repositories (AGENTS.md 6.2)
 ai_research/
+
+# HTML exports of the plans and stories, made from an editor's preview to read
+# them; the markdown files are the records
+docs/plans/**/*.html
 
 # the Docker stack's generated settings and the developer's own secrets
 # (docs/plans/1-docker-safety-net.md)

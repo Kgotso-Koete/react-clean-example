@@ -13,8 +13,11 @@
 //      from Alibaba's servers; they work without them, and a page that truly
 //      needs an outside service shows nothing and fails its test (decision of
 //      2026-12-09 in docs/plans/1-docker-safety-net.md, Step 5). A test can
-//      answer one outside address itself with page.route(), which Playwright
-//      asks before this fixture's context.route(), as the chatbot test does.
+//      answer one outside address itself with a context.route() of its own,
+//      which Playwright asks before this fixture's, since it was registered
+//      later, as the chatbot test does. Not page.route(): since plan 2's
+//      Step 2, the fake API's service worker makes the page's outside calls
+//      itself, and page.route() never sees those.
 //   2. fails if the page throws an uncaught error, even when the page still
 //      shows its content: no page threw one when this was written.
 //   3. gets 2 minutes instead of Playwright's 30 s, because the test stack's
@@ -22,24 +25,35 @@
 //
 // Fixtures: https://playwright.dev/docs/test-fixtures
 // Routing: https://playwright.dev/docs/network#handle-requests
-import { test as base, expect, type Page } from '@playwright/test';
+import {
+  type BrowserContext,
+  test as base,
+  expect,
+  type Page,
+} from '@playwright/test';
 
 // The hosts that are this machine. The test stack's app answers at
-// http://localhost:8000 (playwright.config.ts's baseURL).
+// http://localhost:5173 (playwright.config.ts's baseURL).
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+// Blocks every request from this browser that leaves the machine. abort()
+// fails it at once, as if offline, so nothing waits on a timeout. Exported for
+// a test that opens a second browser of its own (plan 2, Step 2).
+export async function blockInternet(context: BrowserContext) {
+  await context.route('**/*', (route) => {
+    const { hostname } = new URL(route.request().url());
+    if (LOCAL_HOSTS.has(hostname)) return route.fallback();
+    return route.abort('internetdisconnected');
+  });
+}
 
 export const test = base.extend<{ safetyNet: undefined }>({
   safetyNet: [
     async ({ context, page }, use, testInfo) => {
       testInfo.setTimeout(120_000);
 
-      // 1. Block every request that leaves the machine. abort() fails it at
-      // once, as if offline, so nothing waits on a timeout.
-      await context.route('**/*', (route) => {
-        const { hostname } = new URL(route.request().url());
-        if (LOCAL_HOSTS.has(hostname)) return route.fallback();
-        return route.abort('internetdisconnected');
-      });
+      // 1. Block every request that leaves the machine.
+      await blockInternet(context);
 
       // 2. Collect uncaught errors thrown in the page.
       const pageErrors: string[] = [];

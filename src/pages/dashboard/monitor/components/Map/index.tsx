@@ -34,8 +34,10 @@ interface GeoData {
   features: GeoFeature[];
 }
 
-const WORLD_MAP_URL =
-  'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
+// The app's own copy of world-atlas 2.0.2's map (ISC; its notice is
+// public/maps/world-atlas-LICENSE), in place of cdn.jsdelivr.net, so the page
+// asks no outside server for it (react-clean-example, plan 2, Decision 28).
+const WORLD_MAP_URL = '/maps/countries-110m.json';
 
 const colorScale = d3.scaleQuantize<string>(DATA_COLORS).domain([0, 1]);
 

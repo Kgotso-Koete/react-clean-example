@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- The app's page (plan 2, Step 7; Decision 1), as Umi served it
+(logs/plan2-step7-umi-index.html): its title, upstream's loading
+placeholder (public/scripts/loading.js, Umi's `headScripts`), and the root
+the app draws into, with Vite's entry in place of Umi's umi.js. One addition:
+`lang`, which Umi's page lacked and Biome asks for; it doesn't yet follow the
+language chosen in the app (plan 8's languages). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"
+    />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Ant Design Pro</title>
+    <script async src="/scripts/loading.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

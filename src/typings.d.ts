@@ -16,5 +16,7 @@ declare module '*.md' {
 declare module 'mockjs';
 
 declare const __APP_VERSION__: string;
-declare const __UMI_VERSION__: string;
-declare const __UTOO_VERSION__: string;
+// Filled in by vite.config.ts's `define` since plan 2's Step 7, where Umi's
+// and Utoo's versions were (Decision 24).
+declare const __VITE_VERSION__: string;
+declare const __REACT_ROUTER_VERSION__: string;

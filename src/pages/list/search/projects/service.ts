@@ -1,4 +1,4 @@
-import { request } from '@umijs/max';
+import { request } from '@/platform/request';
 import type { ListItemDataType, Params } from './data';
 
 export async function queryFakeList(

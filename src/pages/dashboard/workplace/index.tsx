@@ -1,10 +1,10 @@
 import { Radar } from '@ant-design/plots';
 import { PageContainer } from '@ant-design/pro-components';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@umijs/max';
 import { Avatar, Card, Col, List, Row, Skeleton, Statistic } from 'antd';
 import dayjs from 'dayjs';
 import type { FC } from 'react';
+import Link from '@/platform/router/Link';
 import EditableLinkGroup from './components/EditableLinkGroup';
 import type { ActivitiesType, CurrentUser } from './data.d';
 import { fakeChartData, queryActivities, queryProjectNotice } from './service';
@@ -162,11 +162,7 @@ const Workplace: FC = () => {
             }}
             title="进行中的项目"
             variant="borderless"
-            extra={
-              <Link to="/" prefetch>
-                全部项目
-              </Link>
-            }
+            extra={<Link to="/">全部项目</Link>}
             loading={projectLoading}
           >
             {projectNotice.map((item) => (
@@ -175,9 +171,7 @@ const Workplace: FC = () => {
                   title={
                     <div className={styles.cardTitle}>
                       <Avatar size="small" src={item.logo} />
-                      <Link to={item.href || '/'} prefetch>
-                        {item.title}
-                      </Link>
+                      <Link to={item.href || '/'}>{item.title}</Link>
                     </div>
                   }
                   description={item.description}
@@ -186,9 +180,7 @@ const Workplace: FC = () => {
                   }}
                 />
                 <div className={styles.projectItemContent}>
-                  <Link to={item.memberLink || '/'} prefetch>
-                    {item.member || ''}
-                  </Link>
+                  <Link to={item.memberLink || '/'}>{item.member || ''}</Link>
                   {item.updatedAt && (
                     <span className={styles.datetime} title={item.updatedAt}>
                       {dayjs(item.updatedAt).fromNow()}
@@ -281,7 +273,7 @@ const Workplace: FC = () => {
                 {projectNotice.map((item) => {
                   return (
                     <Col span={12} key={`members-item-${item.id}`}>
-                      <Link to={item.memberLink || '/'} prefetch>
+                      <Link to={item.memberLink || '/'}>
                         <Avatar src={item.logo} size="small" />
                         <span className={styles.member}>
                           {item.member.substring(0, 3)}

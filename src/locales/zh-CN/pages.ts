@@ -36,6 +36,9 @@ export default {
   'pages.welcome.infoCard.procomponents.title': '了解 Pro Components',
   'pages.welcome.infoCard.procomponents.desc':
     'ProComponents 是基于 Ant Design 的高抽象模板组件，以一个组件就是一个页面为开发理念。',
+  // The 403 inside the layout and on /exception/403 (react-clean-example,
+  // plan 2, Decision 12), the Chinese Umi's layout showed.
+  'pages.403.subTitle': '抱歉，你无权访问该页面',
   'pages.404.subTitle': '抱歉，您访问的页面不存在。',
   'pages.404.buttonText': '返回首页',
   'pages.admin.subPage.title': ' 这个页面只有 admin 权限才能查看',

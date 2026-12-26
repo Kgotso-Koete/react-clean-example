@@ -1,6 +1,6 @@
-import { getIntl } from '@umijs/max';
 import { Button, Card, Result } from 'antd';
 import React from 'react';
+import { getIntl } from '@/platform/i18n';
 
 function isChunkLoadError(error: Error): boolean {
   return (

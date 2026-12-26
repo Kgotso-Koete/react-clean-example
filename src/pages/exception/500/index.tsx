@@ -1,5 +1,5 @@
-import { Link } from '@umijs/max';
 import { Button, Card, Result } from 'antd';
+import Link from '@/platform/router/Link';
 
 export default () => (
   <Card variant="borderless">
@@ -8,7 +8,7 @@ export default () => (
       title="500"
       subTitle="Sorry, something went wrong."
       extra={
-        <Link to="/" prefetch>
+        <Link to="/">
           <Button type="primary">Back Home</Button>
         </Link>
       }

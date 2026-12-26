@@ -9,10 +9,6 @@
     "ignoreUnknown": true,
     "includes": [
       "**/*",
-      "!**/.umi",
-      "!**/.umi-production",
-      "!**/.umi-test",
-      "!**/.umi-test-production",
       "!**/src/services",
       "!**/mock",
       "!**/dist",
@@ -26,7 +22,8 @@
       "!**/.worktrees",
       "!**/e2e-out",
       "!**/logs",
-      "!**/ai_research"
+      "!**/ai_research",
+      "!docs/plans/**/*.html"
     ]
   },
   "formatter": {
@@ -49,6 +46,22 @@
         "noStaticElementInteractions": "off",
         "useValidAnchor": "off",
         "useKeyWithClickEvents": "off"
+      },
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "umi": "Umi was replaced by Vite and React Router (docs/plans/2-replace-umi.md); import from react-router or src/platform/."
+            },
+            "patterns": [
+              {
+                "group": ["@umijs/*"],
+                "message": "Umi was replaced by Vite and React Router (docs/plans/2-replace-umi.md); import from react-router or src/platform/."
+              }
+            ]
+          }
+        }
       }
     }
   },

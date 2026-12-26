@@ -1,4 +1,4 @@
-import { request } from '@umijs/max';
+import { request } from '@/platform/request';
 import type { ActivitiesType, AnalysisData, NoticeType } from './data';
 
 export async function queryProjectNotice(): Promise<{ data: NoticeType[] }> {

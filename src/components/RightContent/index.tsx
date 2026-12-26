@@ -1,13 +1,15 @@
 import { BookOutlined } from '@ant-design/icons';
-import { history } from '@umijs/max';
 import { Button, Tooltip } from 'antd';
 import React from 'react';
+import { useNavigate } from 'react-router';
 import { LangDropdown } from './LangDropdown';
 import useHeaderActionStyles from './style';
 import { VersionDropdown } from './VersionDropdown';
 
 export const DocLink: React.FC = () => {
   const { styles } = useHeaderActionStyles();
+  // Umi's `history.push` until plan 2's Step 7.
+  const navigate = useNavigate();
   return (
     <Tooltip title="使用文档">
       <Button
@@ -16,7 +18,7 @@ export const DocLink: React.FC = () => {
         icon={<BookOutlined />}
         aria-label="使用文档"
         onClick={() => {
-          history.push('/welcome');
+          navigate('/welcome');
         }}
       />
     </Tooltip>

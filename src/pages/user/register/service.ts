@@ -1,4 +1,4 @@
-import { request } from '@umijs/max';
+import { request } from '@/platform/request';
 
 export interface StateType {
   status?: 'ok' | 'error';
