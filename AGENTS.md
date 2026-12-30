@@ -1,6 +1,6 @@
 # Working agreement between the Human Designer and the Agentic AI
 
-**Updated on:** 25 December 2026
+**Updated on:** 30 December 2026
 
 **Human Designer:** Kgotso Koete
 
@@ -31,7 +31,7 @@
 > **Implementation Notes (this Project: software, a frontend)**
 > - The Human Designer is the human maintainer of this repository.
 > - The Agentic AI is whichever AI coding agent is pair-programming with them in a given session, whatever its tool, model or vendor.
-> - This repository holds a copy of the agreement. Its Clauses were last brought in from the master copy dated 24 December 2026 (Clause 15.3).
+> - This repository holds a copy of the agreement. Its Clauses were last brought in from the master copy dated 30 December 2026 (Clause 15.3).
 
 ## Recitals
 
@@ -872,7 +872,7 @@ Material that exists to support testing, including Prepared Material, is made di
 >   - `make test-file path=<path>`: one unit or integration test file, in seconds, such as a RED or GREEN. Vitest runs it in a real, headless Chromium browser through Playwright (`vitest.config.ts`).
 >   - `make check`: every linter (Biome, tsc, `antd lint ./src`) and every Vitest test, in about 40 seconds.
 >   - `make test-docker-file path=<path>`: one end-to-end test file, in a throwaway stack that starts its own app.
->   - `make test-docker`: every test, Vitest then Playwright's end-to-end tests in `e2e/`, in that throwaway stack, in about 6 minutes (measured 2026-12-18).
+>   - `make test-docker`: every test, Vitest then Playwright's end-to-end tests in `e2e/`, in that throwaway stack, in about 10 minutes (measured 2026-12-26).
 > - Narrowing a run to one module (the backend's `unit=<name>`) is set by plan 3.
 > - **RED:** `make test-file path=<path>`, or for an end-to-end test `make test-docker-file path=<path>`. It must be seen as a running test failure. The lint and type checks run no tests, so they can't show a RED.
 > - **GREEN:** `make check`, not just the one test file. It catches a GREEN whose test passes but that breaks a type, formatting, an antd rule or another test. The agent's GREEN and end-of-step commands are always the full ones: a module's own tests can't show what its change breaks in another module.
@@ -909,7 +909,7 @@ Verification by hand shall use the same way in that a real user or operator woul
 > - **Automated verification:** tsc, Biome, `antd lint ./src`, Vitest's unit and integration tests, and Playwright's end-to-end tests.
 > - **Simulation:** the throwaway Docker test stack, and the fake API (MSW) standing in for the backend.
 > - **What the fake API leaves out:** the real backend's behaviour (its cookies, CSRF protection and errors), checked against the backend itself once a screen talks to it.
-> - **The more expensive checks, in order:** Human Checks, then user interviews, then beta tests.
+> - **The more expensive checks, in order:** Human Checks, then user interviews, then beta tests. Before the Human Checks, the Agentic AI simulates them (Clause 9.10).
 
 ## Article 9. Human Checks
 
@@ -1051,6 +1051,27 @@ Tests prove only what they were made to prove. Every Plan's Verification shall e
 > - **JSON always goes through `python3 -m json.tool`,** including with a status code: `curl -s -w '%{stderr}%{http_code}\n' ... | python3 -m json.tool` prints the code on its own line, then the JSON one field per line (`%{stderr}` keeps the code out of the pretty-printer's input). Only a response with no body, such as a `204`, uses `curl -s -o /dev/null -w '%{http_code}\n'`.
 > - **Whole objects:** `print(u["username"], u["role"])` hides the rest. Filter the rows but print each one whole: `python3 -c 'import sys, json; print(json.dumps([u for u in json.load(sys.stdin)["users"] if u["username"] == "peter-parker"], indent=4))'`. A count (`len(...)`) is fine as an extra line next to the whole object, for something a human can't count by eye, never instead of it.
 > - The Human Designer's words: "These types of commands hide other fields from the user object. It's always better to see the entire object."
+
+### 9.10 Simulated before they are handed over
+
+(a) Before handing over a Plan's Human Checks, the Agentic AI shall carry out every one of them itself, exactly as written, in the same set-up the Human Designer will use, and compare each result with what the check says to expect.
+
+(b) A result that differs, or a step that can't be carried out as written, is a fault. A fault in the work is fixed through the order of work (Clause 7.2). A fault in the written check is fixed in the Plan (Clause 14.2). The affected checks are then carried out again.
+
+(c) While simulating, the Agentic AI shall also check that every Human Check is relevant: that it proves at least one Story (Clause 6.3(e)), and shows what Tests can't, or what is important enough to see with one's own eyes (Clause 9.2). A check, or a step, that costs the Human Designer attention without showing anything new shall be removed (Clause 7.1).
+
+(d) The Plan shall record when the checks were simulated, against what, what was found and changed, and where the record of each run is kept (Clauses 5.9 and 12.3).
+
+(e) A simulation is a map, not the territory (Clause 8.8(e)). It never replaces a Human Check, and no check is marked done on its account. The Agentic AI shall say what it could not judge.
+
+> **Implementation Notes (this Project: software, a frontend)**
+> - Set by the Human Designer in the master copy on 2026-12-29, with relevance added to paragraph (c) on 2026-12-30, after the backend's simulated checks found faults a human would otherwise have met. Brought into this copy on 2026-12-30.
+> - **When:** after the last full `make test-docker` (Clause 8.6(d)), before the checks are handed over.
+> - **Shell steps,** such as a `make` target or a `curl` request, run exactly as written, as the master copy's note describes: each check's blocks taken out of the plan in order and run in one bash session with `bash -v`, recorded into `logs/` (Clause 5.9). Nothing is retyped or adjusted by hand.
+> - **Browser steps:** how they are simulated is set by plan 3's Step 8, where its checks are written out.
+> - **What may be run:** in Autonomous Work (Clause 4.8), the commands the checks themselves name, including `make down` and `make upd`. Never a `git` command.
+> - **What it can't judge:** whether a page looks right, whether a check reads clearly, and whether it is worth the Human Designer's time. Those stay with the Human Designer.
+> - **A script is faster than a person:** anything that expires, such as a login, is set to outlast a person's pace, or the step says so.
 
 ---
 
@@ -1361,7 +1382,7 @@ If the Agentic AI breaks a Clause, it shall stop, say so plainly, and put the ma
 (d) If the master copy can't be reached, the Agentic AI shall say so before the Delivery.
 
 > **Implementation Notes (this Project: software, a frontend)**
-> - This repository holds a copy. It was ported from the master copy on 2026-12-25, which brought in the Clauses dated 24 December 2026; the notes were written from this repository's earlier working agreement.
+> - This repository holds a copy. It was ported from the master copy on 2026-12-25, which brought in the Clauses dated 24 December 2026; the notes were written from this repository's earlier working agreement. Clause 9.10 was brought in on 2026-12-30, from the master copy dated 30 December 2026.
 > - Before each commit: compare the master copy's "Updated on" date with the date of the Clauses last brought in (the note under Parties), then the text. The latest version is at https://github.com/Kgotso-Koete/fastapi-clean-example/blob/master/AGENTS.md.
 > - Updates to the Clauses usually apply. Updates to the master copy's notes apply only where this frontend works the same way.
 > - `HUMANS.md` and `humans.svg` are copies too, checked the same way.

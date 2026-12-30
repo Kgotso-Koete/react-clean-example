@@ -5,12 +5,31 @@
 > The gaps between this frontend and what a real production deployment needs, written down so the list survives across sessions. It's the frontend's counterpart of the backend's roadmap (https://github.com/Kgotso-Koete/fastapi-clean-example/blob/master/docs/plans/0-production-readiness-roadmap.md), and stays generic: it assumes no business domain or deployment target.
 >
 > **When this work happens** (decided by the human maintainer on 2026-12-07):
-> 1. Plans 1 to 7 first, each built from its user stories (`docs/plans/user-stories/`).
+> 1. The plans listed below first, each built from its user stories (`docs/plans/user-stories/`).
 > 2. Then the items below, each turned into its own numbered plan when it's picked up: the last set of changes before the app ships.
 >
 > The human maintainer's words: "We will focus on building the frontend using user stories and plans, and then use the production readiness roadmap as the last set of changes before shipping the app."
 >
 > **Draft, not yet researched.** Each item is researched in its own plan (AGENTS.md 6.2); the wording here is a starting point.
+
+---
+
+## The plans, in the order they're built
+
+This is the one list of every plan in this repository. Each plan's details are in its own file in `docs/plans/`, and its stories in `docs/plans/user-stories/`. A plan keeps its number once given, so the numbers don't always follow the order (plan 2, Decision 15).
+
+1. **Plan 1, Docker-first and the safety net** (`1-docker-safety-net.md`, stories `WFND`): done, v0.2.0 (2026-12-10).
+2. **Plan 2, Replace Umi with our own wiring**: Vite, React Router, react-intl, our own API client, MSW (`2-replace-umi.md`; it serves stories in `WFND`, `WADM` and `WSEC`): done, v0.3.0 (2026-12-26).
+3. **Plan 3, Modules and DDD layers**: registrable modules, per-module tests, boundary rules, `DISPLAY_DEMO_PAGES` (`3-modules-ddd-layers.md`, stories `WMOD`; it begins the accounts module from two `WACC` stories): planned, v0.3.1 (2026-12-30), steps not built yet.
+4. **Plan 8, South African languages**: the language menu offers English, Afrikaans, isiZulu and Sesotho: not started.
+5. **Plan 4, Account screens** (stories `WACC`): stories written, plan not yet.
+6. **Plan 5, Admin users screens** (stories `WADM`): stories written, plan not yet.
+7. **Plan 6, Organization screens** (stories `WORG`): stories written, plan not yet.
+8. **Plan 7, Security in the browser** (stories `WSEC`), last, as the backend's plan 17 builds its browser-facing step: stories written, plan not yet.
+
+Then the checklist below.
+
+**Plan 3 before plan 8** (decided by the Human Designer on 2026-12-26). Plan 2's Decision 14 put plan 8 straight after plan 2. Plan 3 now comes first, so the hardest plan is done early. Plan 8 still comes before the first new screens (plan 4), so those are written in all four languages, as Decision 14 intended. The Human Designer's words: "let's actually get the hard part out now, once and for all".
 
 ---
 
@@ -24,6 +43,8 @@ The frontend and the backend are released separately, each with its own version 
 | 0.2.0 | 2026-12-10 | None needed: no screen calls the backend yet. |
 | 0.2.1 | 2026-12-17 | None needed: no screen calls the backend yet. |
 | 0.2.2 | 2026-12-18 | None needed: no screen calls the backend yet. |
+| 0.3.0 | 2026-12-26 | None needed: no screen calls the backend yet. |
+| 0.3.1 | 2026-12-30 | None needed: no screen calls the backend yet. |
 
 **The rules:**
 - **Every frontend release says which backend it was checked against.** Its `CHANGELOG.md` entry has a **Backend:** line naming the backend version, or "none", and this table copies it in the same change.
