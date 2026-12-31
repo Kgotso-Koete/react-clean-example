@@ -6,7 +6,7 @@ This fork of https://github.com/ant-design/ant-design-pro is becoming the fronte
 
 Everything runs in Docker through `make`: the app, every check and every test. Your machine needs only Docker, make, git and the pre-commit tool (https://pre-commit.com/#install), never Node or npm. The Docker image pins Node and every dependency; the first build takes a few minutes. See the `Makefile` for every command, each explained.
 
-Start the app in the background, with the fake API, at http://127.0.0.1:5173 (log in with `admin` or `user`, password `ant.design`):
+Start the app in the background, with the fake API, at http://127.0.0.1:5173 (log in with `admin` or `user`, password `ant.design`); it opens in your default browser once it answers (`make up` does the same, in the foreground):
 ```shell
 make upd
 ```
@@ -22,20 +22,30 @@ make logs
 make down
 ```
 
-Every linter and every unit test (FU), in about 40 seconds; the pre-commit hook runs it:
+Every linter, the boundary rules (which part of `src/` may import which, `.dependency-cruiser.cjs`) and every unit test (FU), never an integration test (FI), in about a minute; the pre-commit hook runs it:
 ```shell
 make check
 ```
 
-Every test: unit and integration (Vitest), then end-to-end (Playwright), in a throwaway stack of its own, in about 10 minutes; your `make upd` app keeps running. The pre-push hook runs it:
+Every test: unit, architecture and integration (Vitest), then end-to-end (Playwright), in a throwaway stack of its own, in about 11 minutes; your `make upd` app keeps running. The pre-push hook runs it:
 ```shell
 make test-docker
 ```
 
 One unit or integration test file, in seconds:
 ```shell
-make test-file path=src/app.test.tsx
+make test-file path=src/base/app.test.tsx
 ```
+
+One unit's unit tests (FU), then its integration tests (FI): `base` (upstream's code), `shared`, `main`, or a module's folder name in `src/modules/`:
+```shell
+make test-unit unit=accounts
+```
+```shell
+make test-integration unit=accounts
+```
+
+**Where things live** (plan 3, `docs/plans/3-modules-ddd-layers.md`): `src/base/` is upstream's ant-design-pro, kept as it was; `src/shared/` our technical code (the API client, the languages, the fake API's engine); `src/modules/<name>/` one feature each, with the layers `domain`, `use-cases`, `infra`, `presentation` and `main`; `src/main/` puts the app together, and [src/main/modules.ts](src/main/modules.ts) is the one list of modules. `DISPLAY_DEMO_PAGES=false` in `env.example` (or `.secrets`) hides upstream's demo pages after `make upd`. `MOCK=none`, `API_URL`, `API_PROXY_TARGET` and `BACKEND_NETWORK` in `.secrets` switch the app from the fake API to the backend running in Docker on this machine, through the dev server's proxy, opened at http://localhost:5173 (`env.example` gives the four lines); a deployment sets `API_URL` in its own settings.
 
 One end-to-end test file, in the throwaway stack, in about a minute:
 ```shell
@@ -44,13 +54,13 @@ make test-docker-file path=e2e/login.spec.ts
 
 Check that files are formatted as Biome formats them (changes nothing), then fix them (changes the files):
 ```shell
-make format-check path=src/app.tsx
+make format-check path=src/base/app.tsx
 ```
 ```shell
-make format path=src/app.tsx
+make format path=src/base/app.tsx
 ```
 
-At the end of every end-to-end run, a reporter prints how many end-to-end tests (FE) each user story has, and how many passed, such as `WFND.D4.DV.J4.A1: 29/29 (FE)`, and lists any end-to-end test that names no story.
+At the end of every end-to-end run, a reporter prints how many end-to-end tests (FE) each user story has, and how many passed, such as `WFND.D4.DV.J4.A1: 29/29 (FE)`, and lists any end-to-end test that names no story. Every Vitest run does the same for unit (FU) and integration (FI) tests, such as `WACC.D2.US.J2.A2: 19/19 (FU), 9/9 (FI)`.
 
 **VS Code:** "Reopen in Container" (the Dev Containers extension) opens the project inside the app's own container, so TypeScript help works with no Node on your machine; it joins the `make upd` app if it's running, and closing VS Code leaves it running.
 

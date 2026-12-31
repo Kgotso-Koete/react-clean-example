@@ -1,0 +1,23 @@
+# Joins the app's container to the backend's Docker network, so the dev
+# server's /api proxy can reach the backend's app by its container name
+# (API_PROXY_TARGET in env.example). Layered over docker-compose.yml by the
+# Makefile only when API_PROXY_TARGET is set, so without it the app starts as
+# before, with or without a backend running.
+#
+# Inside this container, localhost is the container itself, not the machine,
+# and the backend publishes its port on the machine's 127.0.0.1 only, which no
+# container can reach; sharing the backend's network is how one container
+# reaches another. The network is the backend's own, made by its `make upd`:
+# `external` means this file only joins it, never creates, changes or removes
+# it, and `make down` here leaves it as it was. Start the backend first; if its
+# network isn't there, `make upd` stops with "network ... not found".
+services:
+  app:
+    networks:
+      - default
+      - backend
+
+networks:
+  backend:
+    external: true
+    name: ${BACKEND_NETWORK:-fastapi-clean-example_default}

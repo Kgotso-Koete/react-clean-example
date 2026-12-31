@@ -21,10 +21,19 @@ MAKEFLAGS += --no-print-directory
 # the folder's name.
 PROJECT_NAME ?= $(or $(shell grep -h '^APP_SERVICE_NAME=' env.example .secrets 2>/dev/null | tail -1 | cut -d= -f2),$(notdir $(abspath .)))
 
+# The dev server's /api proxy to a running backend (env.example), read the
+# same way. Set, docker-compose.backend.yml joins the backend's Docker network.
+API_PROXY_TARGET ?= $(shell grep -h '^API_PROXY_TARGET=' env.example .secrets 2>/dev/null | tail -1 | cut -d= -f2)
+
 # Every compose call names the project (-p), so `ps`, `logs` and `down` always
 # see exactly what `upd` started, and never another project's containers.
 DOCKER_COMPOSE := docker compose -p $(PROJECT_NAME)
+# What `upd` and `up` start the app with: with API_PROXY_TARGET set, also
+# docker-compose.backend.yml, so the app's container joins the backend's
+# network. Only these two: the checks and tests run without the backend.
+DOCKER_COMPOSE_APP := $(DOCKER_COMPOSE)$(if $(API_PROXY_TARGET), -f docker-compose.yml -f docker-compose.backend.yml)
 DOCKER_ENV := scripts/makefile/docker_env.sh
+OPEN_BROWSER := scripts/makefile/open_browser.sh
 
 # The throwaway test stack, isolated by its own project name, as the backend's
 # is: docker-compose.test.yml layered over docker-compose.yml.
@@ -47,13 +56,18 @@ docker-env:
 # http://127.0.0.1:5173 (APP_PORT in env.example). --force-recreate starts a
 # fresh container every time; --renew-anon-volumes gives it a fresh, empty
 # volume over the project's node_modules, so no cache from an earlier run is
-# carried over.
+# carried over. Then opens it in your browser once it answers
+# (scripts/makefile/open_browser.sh).
 upd: docker-env
-	$(DOCKER_COMPOSE) up -d --build --force-recreate --renew-anon-volumes
+	$(DOCKER_COMPOSE_APP) up -d --build --force-recreate --renew-anon-volumes
+	$(OPEN_BROWSER)
 
-# The same, in the foreground: the app's output in this terminal, Ctrl-C stops it.
+# The same, in the foreground: the app's output in this terminal, Ctrl-C stops
+# it. The browser opener runs beside it (&), since `up` doesn't return; it
+# waits a few seconds first, so it doesn't find the app this replaces.
 up: docker-env
-	$(DOCKER_COMPOSE) up --build --force-recreate --renew-anon-volumes
+	(sleep 5 && $(OPEN_BROWSER)) &
+	$(DOCKER_COMPOSE_APP) up --build --force-recreate --renew-anon-volumes
 
 # Stops and removes the app's containers, and their anonymous volumes (-v), so
 # no leftover node_modules volume or cache stays behind.
@@ -90,23 +104,33 @@ logs:
 #      2's Step 7 removed Umi, `max setup` ran first to generate Umi's types
 #      into src/.umi/, which a fresh clone doesn't have.)
 #   3. antd lint ./src: antd's own checks (deprecated or problematic usage)
-#   4. vitest run: the unit tests. Until plan 3 separates unit from
-#      integration tests, upstream's Vitest tests count as unit tests, since
-#      each fakes everything around the code it tests.
-# The import-contract checks don't exist yet: plan 3 adds them here.
+#   4. depcruise src: the boundary rules, the import-contract checks
+#      (.dependency-cruiser.cjs; plan 3, Step 3; WMOD.D3.DV.J3.A1): which part
+#      of src/ may import which. `--output-type err` prints only what breaks a
+#      rule (the importing file, the imported file and the rule), and fails
+#      with the number of broken rules.
+#   5. vitest run --project unit --project architecture: the unit tests (FU),
+#      in the browser, and the boundary rules' tests (FU), in Node; never the
+#      integration tests (FI), the `integration` group, which make
+#      test-docker runs (plan 3, Step 4; WMOD.D4.DV.J4.A2). A test's kind is
+#      in its name: `*.int.test.ts(x)` is an integration test. Upstream's
+#      Vitest tests are unit tests, since each fakes everything around the
+#      code it tests. Each story's counts print at the end.
 check: docker-env
 	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app bash -euc '\
 		echo "==> biome lint"; biome lint; \
 		echo "==> tsc --noEmit"; tsc --noEmit; \
 		echo "==> antd lint ./src"; antd lint ./src; \
-		echo "==> vitest run (unit tests)"; vitest run'
+		echo "==> depcruise src (boundary rules)"; depcruise src --config .dependency-cruiser.cjs --output-type err; \
+		echo "==> vitest run (unit tests)"; vitest run --project unit --project architecture'
 
 # -----------------------------
 # Testing (WFND.D2.DV.J2.A2, A3)
 # -----------------------------
-.PHONY: test-docker test-file test-docker-file
+.PHONY: test-docker test-file test-docker-file test-unit test-integration
 
-# Every test: unit and integration (Vitest), then end-to-end (Playwright), in
+# Every test: unit, architecture and integration (Vitest's three groups,
+# vitest.config.ts), then end-to-end (Playwright), in
 # the throwaway test stack. Playwright starts the stack's own app (its
 # webServer, `npm start`), never one started by hand (AGENTS.md 1.3). Both
 # runners run even if the first fails, so one run shows every failure; the
@@ -120,7 +144,7 @@ check: docker-env
 # single login for the whole server, so a test logging in as `user`, or logging
 # out, beside an `admin` test changed who the `admin` test was logged in as
 # (docs/plans/1-docker-safety-net.md, Step 5). Since plan 2's Step 2 the fake
-# API (src/platform/mocks/) remembers one login per browser, and four workers
+# API (src/shared/mocks/ since plan 3) remembers one login per browser, and four workers
 # passed every test three times running in Step 7, in half the time, but on
 # an otherwise idle machine. One worker stays: the backend's Docker tests
 # often run on the same machine at the same time, and four browsers beside
@@ -142,11 +166,11 @@ test-docker: docker-env
 # One unit or integration test file or folder (a Vitest path under src/), in
 # seconds, for a RED or GREEN: a one-off container in the developer's own
 # project, as `make check` uses, with no app and no test stack started, e.g.:
-#   make test-file path=src/app.test.tsx
+#   make test-file path=src/base/app.test.tsx
 # An end-to-end path (under e2e/) is refused: it needs the test stack's app.
 test-file: docker-env
 	case "$(strip $(path))" in \
-	  "") echo 'ERROR: path is required, e.g. make test-file path=src/app.test.tsx' >&2; exit 2 ;; \
+	  "") echo 'ERROR: path is required, e.g. make test-file path=src/base/app.test.tsx' >&2; exit 2 ;; \
 	  e2e/*|./e2e/*) echo 'ERROR: $(path) is an end-to-end test; run it with: make test-docker-file path=$(path)' >&2; exit 2 ;; \
 	esac
 	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app vitest run $(path)
@@ -168,6 +192,30 @@ test-docker-file: docker-env
 	$(DC_TEST_DOCKER) down -v --remove-orphans; \
 	exit $$rc
 
+# One unit's tests, naming it as the backend's `unit=` does (plan 3, Step 4;
+# WMOD.D4.DV.J4.A1): `base` (upstream's code), `shared`, `main`, or a
+# module's name (its folder in src/modules/). test-unit runs its unit tests
+# (FU), test-integration its integration tests (FI), each with the story
+# counts, e.g.:
+#   make test-unit unit=shared
+#   make test-integration unit=accounts
+# Each unit's count, added up across all of them, equals the full run's,
+# since every test file sits in exactly one unit's folder.
+UNIT_PATH = $(if $(filter base shared main,$(unit)),src/$(unit)/,src/modules/$(unit)/)
+test-unit: docker-env
+	case "$(strip $(unit))" in \
+	  "") echo 'ERROR: unit is required: base, shared, main or a module, e.g. make test-unit unit=shared' >&2; exit 2 ;; \
+	esac
+	test -d $(UNIT_PATH) || { echo 'ERROR: no unit $(unit): $(UNIT_PATH) does not exist' >&2; exit 2; }
+	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app vitest run --project unit $(UNIT_PATH)
+
+test-integration: docker-env
+	case "$(strip $(unit))" in \
+	  "") echo 'ERROR: unit is required: base, shared, main or a module, e.g. make test-integration unit=accounts' >&2; exit 2 ;; \
+	esac
+	test -d $(UNIT_PATH) || { echo 'ERROR: no unit $(unit): $(UNIT_PATH) does not exist' >&2; exit 2; }
+	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app vitest run --project integration $(UNIT_PATH)
+
 # -----------------------------
 # Committing (WFND.D3.DV.J3.A2)
 # -----------------------------
@@ -182,10 +230,10 @@ test-docker-file: docker-env
 # (lint-staged, .lintstagedrc) used to rewrite (docs/plans/1-docker-safety-net.md,
 # Step 7). A file Biome is told to skip (biome.json) is passed over quietly
 # (--no-errors-on-unmatched). e.g.:
-#   make format-check path=src/app.tsx
+#   make format-check path=src/base/app.tsx
 format-check: docker-env
 	case "$(strip $(path))" in \
-	  "") echo 'ERROR: path is required, e.g. make format-check path=src/app.tsx' >&2; exit 2 ;; \
+	  "") echo 'ERROR: path is required, e.g. make format-check path=src/base/app.tsx' >&2; exit 2 ;; \
 	esac
 	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app biome check --no-errors-on-unmatched $(path)
 
@@ -193,10 +241,10 @@ format-check: docker-env
 # (`biome check --write`: formatting, imports put in order, and the lint fixes
 # Biome marks safe). It changes files, so it only runs when asked, never from a
 # hook; run it on the files `make format-check` named, then look at the diff:
-#   make format path="src/app.tsx src/access.ts"
+#   make format path="src/base/app.tsx src/base/access.ts"
 format: docker-env
 	case "$(strip $(path))" in \
-	  "") echo 'ERROR: path is required, e.g. make format path=src/app.tsx' >&2; exit 2 ;; \
+	  "") echo 'ERROR: path is required, e.g. make format path=src/base/app.tsx' >&2; exit 2 ;; \
 	esac
 	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app biome check --write --no-errors-on-unmatched $(path)
 
@@ -220,8 +268,8 @@ commitlint: docker-env
 # file is ever written (never by hand). openapi-typescript runs from its own
 # folder in the image, /workspace/tools/openapi-types, with the TypeScript 5
 # it needs (the app runs TypeScript 7). It changes one file, the generated
-# src/services/ant-design-pro/schema.generated.d.ts; the hand-written
-# src/services/ant-design-pro/typings.d.ts gives its types the names the app
+# src/base/services/ant-design-pro/schema.generated.d.ts; the hand-written
+# src/base/services/ant-design-pro/typings.d.ts gives its types the names the app
 # uses (API.CurrentUser and so on). The schema is upstream's
 # config/oneapi.json until the screens talk to the backend (plan 4):
 #   make api-types
@@ -229,4 +277,4 @@ api-types: docker-env
 	$(DOCKER_COMPOSE) run --rm --no-deps -T --build app \
 		/workspace/tools/openapi-types/node_modules/.bin/openapi-typescript \
 		config/oneapi.json \
-		--output src/services/ant-design-pro/schema.generated.d.ts
+		--output src/base/services/ant-design-pro/schema.generated.d.ts

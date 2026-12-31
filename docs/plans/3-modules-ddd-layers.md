@@ -1,6 +1,6 @@
 # Plan 3: Modules and DDD layers
 
-**Status:** started 2026-12-26. Decisions 1 to 15 taken; stories written; research findings 1 to 15 written, Decision 3's trial passed; the steps written out (2026-12-29), the human checks outlined. It runs before plan 8 (`docs/plans/0-production-readiness-roadmap.md`, "The plans, in the order they're built"). This plan and its stories are committed before the first RED (AGENTS.md Clause 13.3).
+**Status:** started 2026-12-26. Decisions 1 to 15 taken; stories written; research findings 1 to 15 written, Decision 3's trial passed; the steps written out (2026-12-29). Steps 1 to 8 built on 2026-12-31 in one autonomous run (v0.4.0), with autopilot decisions AD1 to AD9 to review; the human checks written out and simulated, not yet run by the Human Designer; nothing committed. It runs before plan 8 (`docs/plans/0-production-readiness-roadmap.md`, "The plans, in the order they're built"). This plan and its stories are committed before the first RED (AGENTS.md Clause 13.3).
 
 ## Goal
 
@@ -204,6 +204,38 @@ Considered and not taken: Saleor, Mastodon and Zulip appear in the backend's doc
     - A: amend the criterion to name the exceptions. The story says exactly what was touched, and the fewest things change. 8/10. Chosen.
     - B: leave upstream's two lines alone, and add stand-in files where the moved files now look (`src/tailwind.css`, `src/config/defaultSettings.ts`), amending the criterion only for plan 2's lines. Two files whose only job is redirecting, at the top of `src/`, and a `src/config/` a newcomer takes for a second `config/` (AGENTS.md Clauses 6.10, 7.1). 4/10. Not taken.
 
+## Autonomous Work of 2026-12-31, and the decisions taken in it, to review
+
+On 2026-12-31, with GitHub's checks stuck in a queue by an outage, the Human Designer started a long autonomous run (AGENTS.md Clause 4.8): plan 3, then plans 4, 5 and 6, "write red code, write green code … run the checks, run the human checks". Its terms, which the Human Designer set, and which are exceptions only they can grant (Clause 3.2):
+- **No questions, no pauses.** "Do not ask me any design or architecture questions. Do not pause. … We will sort out design and architecture questions when we refactor the code." So the questions Clause 4.8(c) would pause for are decided by the Agentic AI, each written below as an autopilot decision, with its options and scores (Clause 6.6), for the Human Designer to review.
+- **No commits.** "Do not commit to Git. I will commit to Git after I've checked everything." Every `git` command but committing, pushing and merging is the Agentic AI's for this run (it moved files with `git mv`); dependency installs too ("run whatever commands you need to").
+- **Human checks** are simulated by the Agentic AI (Clause 9.10) and never marked done on that account.
+
+The autopilot decisions, each open for the Human Designer to overturn:
+- **AD1, the v0.3.2 fix comes first, in the same working tree** (2026-12-31): the flaky language test (`e2e/safety-net/languages.spec.ts`) was fixed before Step 1, as agreed on 2026-12-30, so the long run's `make test-docker`s stay trustworthy. It touches only that file, `CHANGELOG.md`'s 0.3.2 entry and the roadmap's 0.3.2 row, so it can be committed on its own.
+- **AD2, `src/shared/` keeps no module layers inside** (2026-12-31; Step 2 left this "settled when the move shows"). The problem: the backend's `shared` has the same layers as a module; if ours did, `request.ts` would sit in `shared/infra/` and the language engine in `shared/presentation/`, and the layer rules of Step 3 would apply to it too.
+  - A, no layers, folders by purpose (`auth/`, `i18n/`, `mocks/`, `router/`, as moved): nothing more moves; the layer rules stay about modules, which hold business meaning; a newcomer finds the API client by its name. Its cost: one map difference from the backend. 7/10. Taken.
+  - B, the module layers inside `shared/`: one shape everywhere, but most files are adapters or UI glue, so `domain/` and `use-cases/` would stay empty, and every upstream import line would change again. 5/10.
+- **AD3, a port handed in at start-up is a module-level setter** (2026-12-31, Step 2): `setCurrentUserFetcher` and `setLanguages` keep what they are handed in a variable of their module, rather than a React context. The problem: shared code must not import the app's pieces, yet code outside React (`request.ts`'s error messages call `getIntl()`) needs the languages too, so a context alone can't carry them.
+  - A, a module-level setter, called once by `src/main/index.tsx`: works inside and outside React; a test hands in its own and puts the app's back. Its cost: hidden state, set in one place, and a clear error if it was never set. 7/10. Taken.
+  - B, React contexts for both, with `getIntl` given its languages by every caller outside React: no hidden state, but every non-React caller changes, upstream's included. 5/10.
+- **AD4, the layer rules leave test files out** (2026-12-31, Step 3). The problem: Step 7 asks for an integration test (FI) of the profile page "with the real use cases and adapter", a file in `presentation/` that imports `infra/`, which the layer rule forbids; the rules between units, and `modules-apart`, still hold for tests.
+  - A, the five layer rules skip `*.test.ts(x)` (`pathNot`): a test puts pieces together as `main/` does; shown by the well-laid-out fixture. Its cost: a unit test could import a layer it shouldn't, unnoticed. 7/10. Taken.
+  - B, integration tests of a screen live in the module's `main/`, which may import every layer: no exception, but a screen's tests sit away from the screen (Decision 8's "beside the code"). 6/10.
+- **AD5, a test file tags its tests through its own `it`, `taggedIt(...)`** (2026-12-31, Step 4). The problem: Decision 7's tags must go somewhere Biome accepts; on a describe block Biome's Playwright rule refuses them, and as each test's second argument they make Biome re-indent every long test, a diff of every line.
+  - A, `const it = taggedIt('ID')` per file (`tests/taggedIt.ts`): tests read as before; a second story gets its own describe and `it`. Its cost: `it` is no longer Vitest's own (no `it.each`, `it.skip` through it; Vitest's is still importable). 7/10. Taken.
+  - B, switch the Playwright rule off for `src/**` in `biome.json`: describe-level tags, one line a file. Against AGENTS.md Clause 7.10 (fix the work, not the inspector). 5/10.
+  - C, tags as each test's second argument: Vitest's documented form, but every long test re-indented. 4/10.
+- **AD6, the first module is `src/modules/accounts/`, its page at `/me/profile`** (2026-12-31, Step 7; the two names the step asked at its start, AGENTS.md Clause 6.10). The problem: the folder name is in every import of the module and in `make test-unit unit=…`; the address must avoid upstream's `/account/*` and `/profile/*`, or the menu shows two groups of one name.
+  - Folder: A, `accounts`, the stories' and the backend's route word (`/api/v1/account/`), 8/10, taken; B, `identity`, the backend's context, a word the screens never show, 6/10.
+  - Address: A, `/me/profile`, room for plan 4's `/me/password` and `/me/api-keys`, 8/10, taken; B, `/accounts/profile`, one letter from upstream's `/account/`, 5/10.
+- **AD7, the module's texts are English only for now** (2026-12-31, Step 7). The registry gives every other language the English (`mergeMessages`), so no text shows as its id. Translations wait for plan 8, which settles the languages. 7/10, against writing all 8 languages now (more text to keep in step before the set of languages is decided, 5/10).
+- **AD9, browser steps are simulated by a Playwright script inside the app's container** (2026-12-31, Step 8; left to this step by AGENTS.md's note to Clause 9.10). The problem: a human check's browser steps can't be run with `bash -v`, and the simulation must use the set-up the Human Designer uses, the app `make upd` starts.
+  - A, a throwaway Playwright script in `logs/` (`plan3-step8-simulate.mjs`), one part per check, run with `docker compose exec` inside the app's own container against its own dev server: the same app, no extra install, the browser the image already has. Its cost: a script to keep in step with the checks' wording, by hand. 7/10. Taken.
+  - B, the Claude in Chrome browser extension against http://127.0.0.1:5173: the human's own browser, but slower, and outside this run's tools. 5/10.
+  - C, turn each check into an end-to-end test: repeatable, but a human check isn't a test (AGENTS.md Clause 9.4(d)), and the tests already exist. 4/10.
+- **AD8, the fake API's two profiles are tony-stark and peter-parker** (2026-12-31, Step 7): the backend's own superhero seed people, so a check reads the same in both repositories; `admin` logs in as tony-stark, with a description, `user` as peter-parker, without one (both cases the story names). The fake login's username `user` is 4 characters, which the backend's username rule refuses, so the profiles can't just reuse the login names.
+
 ## The test set-up this plan owns
 
 AGENTS.md leaves these to plan 3, so none is lost before the steps are written:
@@ -233,6 +265,10 @@ Decision 3; stories WMOD.D5.DV.J5.A1 and A2. Tried in full in a copy of the proj
 - **Tests first:** none new, since nothing new is built. The proof is the same tests passing: Vitest's 24 files (117 tests) and the safety net, as in the trial. Only `src/platform/router/fromConfig.test.tsx`'s page paths change, with the code they test.
 - **Then, our files:** `tsconfig.json`, `vite.config.ts` and `vitest.config.ts` (the `@/` shortcut pointed at `src/base/`, with `@/platform/` listed first, as tried); `src/main.tsx` (its four imports of upstream files, and its page search, `import.meta.glob('/src/base/pages/**/*.tsx')`); `src/platform/router/fromConfig.tsx` and its test; the entries for the generated `src/services/` in `biome.json` and `vitest.config.ts`; the Makefile's `api-types` output path, and its usage examples that name `src/app.tsx`.
 - **Two upstream lines** (finding 9), each a relative import of a file outside `src/` that breaks one folder deeper, pointed at `@root/` instead: `src/base/global.tsx` (`'../tailwind.css'`) and `src/base/pages/user/login/index.tsx` (`'../../../../config/defaultSettings'`). WMOD.D5.DV.J5.A1's criterion names this exception (Decision 15).
+- **Built on 2026-12-31, in Autonomous Work** (the list of files: `logs/plan3-step1-files.txt`):
+  - The move was run by the Agentic AI, as `git mv`, the Human Designer having handed over every command for this run except committing (see "Autonomous Work of 2026-12-31" below).
+  - **Found while building:** upstream's `doctor.config.json` (React Doctor, run by GitHub's "React Doctor" check) names 9 moved paths in its ignore lists; they now start `src/base/`. Upstream's own scripts `scripts/simple.js` and `scripts/i18n-remove.js` name `src/pages/` and `src/locales/`, and would now miss them; raised here and left as they are (AGENTS.md Clause 10.5).
+  - `make check`: biome, tsc and antd lint clean; Vitest `Test Files 24 passed (24)`, `Tests 117 passed (117)`, the same counts as before the move (`logs/plan3-step1-check.log`).
 
 ### Step 2: the shell splits into `src/shared/` and `src/main/`
 
@@ -246,6 +282,13 @@ Decisions 4 and 5; story WMOD.D5.DV.J5.A2. The placement is finding 13's (`ai_re
   - `src/main.tsx` becomes `src/main/index.tsx`, and `index.html`'s one `<script>` line follows it. `src/platform/` is then empty, and goes.
 - **The import lines that name `@/platform/`** (Decision 14): after the move, the 45 lines in 37 upstream files, which plan 2 wrote, are rewritten one file at a time from a list in `logs/`: to `@shared/…` (36 files), and `src/base/app.tsx`'s top-tier imports to `@main/…`. The `@shared/`, `@main/` and `@modules/` shortcuts go into `tsconfig.json`, `vite.config.ts` and `vitest.config.ts`, and `@/platform/` comes out. Whether `src/shared/` keeps the module layers inside, as the backend's does, is settled here, from what the move shows.
 - **Proof:** the new REDs and GREENs above; then, for the move, the same tests passing unchanged, and the safety net.
+- **Built on 2026-12-31, in Autonomous Work:**
+  - **RED** (`make test-file path="src/platform/auth/currentUser.test.tsx src/platform/i18n/locale.test.ts src/platform/i18n/LocaleProvider.test.tsx"`, `logs/plan3-step2-red.log`): `TypeError: setCurrentUserFetcher is not a function` in 6 tests, and both language test files stopped with "does not provide an export named 'setLanguages'", the expected missing exports.
+  - **GREEN:** `currentUser.ts` keeps the fetcher it is handed (`setCurrentUserFetcher`, a port typed `CurrentUserFetcher`), and fails with "currentUser: no fetcher was handed in at start-up (setCurrentUserFetcher)" without one; `locale.ts` keeps the languages it is handed (`setLanguages`, which returns the ones it replaces, so a test can put them back), the `LocaleInfo` type moved into it, and `LocaleProvider` reads them through `getLanguage`; `src/main/index.tsx` hands in both. Same command: `Test Files 3 passed (3)`, `Tests 21 passed (21)`; `make check`: `Test Files 24 passed (24)`, `Tests 121 passed (121)` (117 before, 4 new), `logs/plan3-step2-green-check.log`.
+  - **Found while building:** `tests/setupTests.ts` hands the app's languages in before each test, imported inside a `beforeEach`: imported at the top, the real engine loaded before `SelectLang.test.tsx`'s `vi.mock('./locale')` was registered, so the mock never applied and the real `setLocale` reloaded the test's page ("The iframe … was reloaded during a test"). A test that mocks the whole engine (`request.test.ts`) has no `setLanguages`, and the hook skips it.
+  - **The move** (`git mv`), as placed above; `src/platform/` is gone. 56 lines in 37 upstream files named `@/platform/` (45 import lines, plus `vi.mock` lines and one dynamic import), listed in `logs/plan3-step2-platform-lines.txt` and edited one file at a time: `@main/` for `src/base/app.tsx`'s layout, `withLayout` and fake-API start, `@shared/` for the rest. Biome sorts `@shared/…` and `@main/…` among the packages (they read as scoped package names), where `@/platform/…` sorted after them, so each line also moved to its sorted place, as `@root/…` already sat. Our own files that crossed units by relative path now use `@shared/…` (the layout, the 403/404 and its test's mock, the fake-API handlers, the list of languages, the start-up file). Comments naming `src/platform/` paths corrected; the route ids `platform-layout` and `platform-user-check` kept, being names, not paths.
+  - `make check` after the move: `Test Files 24 passed (24)`, `Tests 121 passed (121)`, the same counts (`logs/plan3-step2-move-check.log`).
+  - **Shared keeps no layers inside:** it is technical code with no business meaning, its folders already named by purpose (`auth/`, `i18n/`, `mocks/`, `router/`); see AD2 below.
 
 ### Step 3: the boundary rules, in dependency-cruiser
 
@@ -259,6 +302,12 @@ Decision 6; stories WMOD.D3.DV.J3.A1 and A2, WFND.D2.DV.J2.A1.
 - **Tests first** (FU), one per rule, each running dependency-cruiser's documented JavaScript API (https://github.com/sverweij/dependency-cruiser/blob/main/doc/api.md) on a small made-up set of files holding exactly one forbidden import, and expecting it caught, by name (WMOD.D3.DV.J3.A2); and a test that the real `src/` breaks none. No application code is broken to prove a rule (AGENTS.md Clause 8.2). The made-up files live in `tests/architecture/fixtures/`, outside `src/` so the real check never sees them, with their test, `tests/architecture/boundaries.test.ts`, beside them: the rules' file is at the root, which has no folder for a test to sit beside (Decision 8's "beside the code" has nowhere else to put it).
 - **Found while writing this step:** dependency-cruiser reads files from disk, which a test running in the browser (as every Vitest test does today) can't. So these tests run in Node: a Vitest group (project) of their own, `architecture`, the first of Step 4's groups, made here because its first test needs it (AGENTS.md Clause 8.3(a)). Checked in this step's first RED.
 - **Then:** `make check` runs dependency-cruiser on `src/` after `antd lint ./src`, failing with the importing file, the imported file and the rule (WMOD.D3.DV.J3.A1), and runs the `architecture` tests.
+- **Built on 2026-12-31, in Autonomous Work:**
+  - **Installs:** `npm install --package-lock-only --save-exact --save-dev dependency-cruiser@18.9.1 typescript@7.1.2`, run in the app's container (`logs/plan3-step3-install.log`): `package.json` gains `"dependency-cruiser": "18.9.1"` and `"typescript": "7.1.2"`; the lock moved only TypeScript's packages and added dependency-cruiser's; the image rebuilt from it on the next `make` command.
+  - **Vitest's groups:** `unit` (browser, `src/**/*.{test,spec}.{ts,tsx}`) and `architecture` (Node, `tests/architecture/*.test.ts`), the root's `include` gone; Step 4 adds `integration`.
+  - **RED** (`make test-file path=tests/architecture/boundaries.test.ts`, `logs/plan3-step3-red.log`): `Error: Cannot find module '/workspace/app/.dependency-cruiser.cjs'`, in the `architecture` group, the rules' file not written yet. 12 made-up cases in `tests/architecture/fixtures/`, each a `src/` of two or three one-line files: one per rule holding its one forbidden import, one showing `src/base/app.tsx` may import `src/main/`, and one module laid out by the rules (an integration test in its `presentation/` importing its `infra/` included) that breaks none; and the real `src/`.
+  - **GREEN:** `.dependency-cruiser.cjs`, ten rules, each naming WMOD.D3.DV.J3.A1 in its comment: `shared-imports-no-other-unit`, `base-imports-no-module-or-main` (but `src/base/app.tsx`), `module-imports-no-main`, `module-uses-only-base-components`, `modules-apart` (`$1`), `domain-imports-no-layer`, `use-cases-import-only-domain`, `infra-imports-no-presentation-or-main`, `presentation-imports-no-infra-or-main`, `module-main-only-from-registry`. Same command: `Tests 13 passed (13)` (`logs/plan3-step3-green.log`). Checked by hand that the real run resolves the shortcuts (`src/base/app.tsx → src/main/layout/Layout.tsx`, `→ src/shared/auth/RequireUser.tsx`), so "none broken" isn't "none seen": `✔ no dependency violations found (350 modules, 818 dependencies cruised)`.
+  - `make check` now runs `depcruise src --config .dependency-cruiser.cjs --output-type err` after antd lint: `Test Files 25 passed (25)`, `Tests 134 passed (134)` (`logs/plan3-step3-check.log`).
 
 ### Step 4: the test set-up
 
@@ -271,6 +320,17 @@ Decisions 7 and 8; stories WMOD.D4.DV.J4.A1 and A2, WFND.D2.DV.J2.A1 and A4. Mos
   - `make test-docker` runs all three, then the end-to-end tests;
   - two new targets run one unit's tests, naming it as the backend's `unit=` does (WMOD.D4.DV.J4.A1): `make test-unit unit=<name>` its unit tests (FU), `make test-integration unit=<name>` its integration tests (FI). `<name>` is `base`, `shared`, `main`, or a module's name (`src/modules/<name>/`). `make test-file path=…` stays as it is.
 - **Which tests carry tags:** every test this plan writes names its story in its RED. Our existing tests in the shell get the story plan 2 recorded for them, where it recorded one; upstream's 7 test files stay untouched and are listed as untagged.
+- **Built on 2026-12-31, in Autonomous Work:**
+  - `vitest.config.ts`: the `integration` group (`src/**/*.int.test.{ts,tsx}`, browser), `unit` now leaving those out; `tags` from `tests/stories.ts` (every ID in the first cell of a stories-file row, so IDs a story only cites, such as the backend's, aren't declared); `strictTags: true`; the reporter `tests/reporters/story-counts.ts`.
+  - **Found while building: how a test carries its tags** (AD5 below). Vitest takes tags as a test's or describe block's second argument (the third-argument form was removed in Vitest 4: "Signature "test(name, fn, { ... })" was deprecated in Vitest 3 and removed in Vitest 4"). Biome's `usePlaywrightValidDescribeCallback` (`lint/correctness`, recommended) refuses a describe whose second argument isn't a function, even a named constant; on a test, Biome's formatter splits the call and re-indents its whole body. So `tests/taggedIt.ts` makes an `it` that tags every test it makes: `const it = taggedIt('WFND.D4.DV.J4.A2');`, and each test keeps its one-line form. A second story in the same file gets its own `describe` with its own `it`. Vitest's file-wide `// @module-tag` comment can't hold a story ID: its pattern, `[\w\-/]+`, stops at the first dot.
+  - 15 of our test files tagged (`logs/plan3-step4-tag-sites.txt` lists the lines first); `request.test.ts` and `enabled.test.ts` say "groundwork, not a user story" and stay untagged, with upstream's.
+  - `make check` runs `vitest run --project unit --project architecture`; `make test-docker` runs all three groups; `make test-unit unit=<name>` and `make test-integration unit=<name>` (`base`, `shared`, `main` or a module's folder name; an unknown one is refused, naming its folder).
+  - **Runs:** `make test-unit unit=base` 34 tests, `unit=shared` 68, `unit=main` 28: 130, plus the 13 `architecture` tests, the full run's 143 (WMOD.D4.DV.J4.A1). `make check` prints, after Vitest's own summary, `Story counts, unit (FU) and integration (FI) tests:` with one line per story, and `Untagged unit and integration tests: 60` with each listed (`logs/plan3-step5-green-check.log`).
+
+### Step 5, built on 2026-12-31 (record)
+
+- **RED** (`docker compose -p react-clean-example run --rm --no-deps -T app vitest run --project unit --project architecture`, `logs/plan3-step5-red.log`; `make check` stops earlier, at tsc, on the missing modules): `src/main/registry.test.ts` failed to load (`./registry` and `@shared/module` missing), and `fromConfig`'s new test found no "notes page" in 15 s (the route's `page` ignored). Three other files failed in the same run, waiting for elements to be "visible and stable" (`SelectLang`, the layout settings, upstream's basic form); alone they passed, and they passed in every run after the hanging test went green: they share the browser with a test that hangs for its full 15 s.
+- **GREEN:** `src/shared/module.ts` (`ModuleDeclaration`, `ModuleRoute`, `Messages`); `src/main/registry.ts` (`register`: duplicate names and missing needs stop the start-up, naming them; routes, translations and fake-API answers gathered in the list's order; `mergeMessages`: modules' translations added to each language, English where a language has none); `src/main/modules.ts` (the list, empty); `src/main/registered.ts` (the list checked and gathered once); `fromConfig` loads a route's `page`; `src/main/index.tsx` hands the language engine the merged translations and puts the modules' routes inside the layout, before `/*`; `src/main/mocks/handlers.ts` adds the modules' answers. `make check`: `Test Files 26 passed (26)`, `Tests 143 passed (143)`, `WMOD.D1.DV.J1.A2: 5/5 (FU)`, `WMOD.D1.DV.J1.A3: 4/4 (FU)` (`logs/plan3-step5-green-check.log`).
 
 ### Step 5: the registry
 
@@ -296,6 +356,11 @@ Decision 11; story WMOD.D2.DV.J2.A1.
   - (FU) the setting's loader (AGENTS.md Clause 8.3(b); where it lives is the fifth item of "The test set-up this plan owns"): today `vite.config.ts` and `vitest.config.ts` each write out how `API_URL` reaches the app (their `define`); one small function both call, `config/settings.ts`, turns the environment into those values, and its test in the `architecture` group (Node) proves that `DISPLAY_DEMO_PAGES=false` reaches the app as off, and that a missing or empty one means on (AGENTS.md Clause 7.9).
 - **Then:** `src/main/demoPages.ts` (the entry, with a comment saying it isn't a module) listed in `src/main/modules.ts`; `config/settings.ts`, used by both configurations; `docker-compose.yml` passes `${DISPLAY_DEMO_PAGES:-true}` to the app, and `env.example` documents it.
 - **Not an end-to-end test:** the test stack runs with the demo pages shown, as the safety net needs; the setting switched off is human check 9.
+- **Built on 2026-12-31, in Autonomous Work:**
+  - **RED** (`make test-file path="src/main/demoPages.test.ts config/settings.test.ts"`, `logs/plan3-step6-red.log`): `Failed to resolve import "./demoPages"` and `Cannot find module './settings'`. The settings loader's test sits beside it, `config/settings.test.ts`, in the `architecture` group (Node), which now also takes `config/*.test.ts`.
+  - **What always stays,** settled against the story: the `/user` group holding only the login page, its `/user` redirect and `/user/*` (not found), and `/*` (not found). Every other upstream route is a demo: the sign-up pages (`/user/register`, `/user/register-result`, in a second `/user` group of their own) and the `/` redirect included. With the demos left out, `/` leads to the first page of the first listed module (`homeRoute`), or, with none, to the not-found page.
+  - **GREEN:** `src/main/demoPages.ts` (`alwaysKept`, the `demoPages` entry built from `config/routes.ts`, `demoPagesShown`, `listed`, `homeRoute`), listed first in `src/main/modules.ts`, so the menu keeps upstream's order with the modules after it; `src/main/registered.ts` leaves it out when the setting says so; `src/main/index.tsx` puts the routes together. `config/settings.ts`'s `appDefines`, used by both `vite.config.ts` and `vitest.config.ts`, passes `API_URL` and `DISPLAY_DEMO_PAGES`; `docker-compose.yml` passes `${DISPLAY_DEMO_PAGES:-true}`, and `env.example` documents it. Same command: `Tests 12 passed (12)`; `make check`: `Test Files 28 passed (28)`, `Tests 155 passed (155)`, `WMOD.D2.DV.J2.A1: 12/12 (FU)` (`logs/plan3-step6-check.log`).
+  - **What the setting doesn't hide** (noted for human check 9, and for plan 8): upstream's own links to demo pages stay, and now lead to the not-found page: the login page's "Register" link, and the avatar menu's account centre and settings. Upstream's translations and fake-API answers stay too, unused.
 
 ### Step 7: the first module, a skateboard of accounts
 
@@ -312,10 +377,25 @@ Decisions 9, 12 and 13; stories WMOD.D1.DV.J1.A1 and A2 (through a real module),
 - **Then:** the module's five layers in `src/modules/<module>/`, and its line in `src/main/modules.ts`. Its fake-API answers and seeded profiles (one for `admin`, one for `user`, one with a description and one without, remembered under a `fake-api:` key as plan 2's Decision 21 does) are test support (AGENTS.md Clause 8.4), in the module's `main/`. `src/shared/mocks/api.ts` gains `patch`, beside its `get`, `post` and `all`. The profile's types are written by hand from the backend's model until plan 4 generates them from the backend's schema (plan 2, Step 3).
 - **Then the layer order is checked on real code:** how the page gets its use cases, and where the port sits; a change to Step 3's layer rule is recorded here, as what this step taught (AGENTS.md Clause 13.3(b)).
 - **What waits for plan 4,** and is written so in the two stories' Developed column: the header showing the new username (it reads upstream's `/api/currentUser`, which plan 4 replaces), and running against the real backend, which needs plan 4's login and the backend's CORS for the app's address (plan 2, "Deliberately out of scope").
+- **Built on 2026-12-31, in Autonomous Work** (the two names, AD6 below: the folder `accounts`, the page at `/me/profile`):
+  - **Cycle 1, the rules and use cases. RED** (`make test-file path="src/modules/accounts/domain src/modules/accounts/use-cases"`, `logs/plan3-step7-red1.log`): four files stopped on missing modules (`./Username`, `./Email`, `./Description`, `./myProfile`). **GREEN:** `domain/` (`Username.ts`, `Email.ts`, `Description.ts`, each returning the translation id of what's wrong, in the backend's order of checks; `Profile.ts`, the shape), `use-cases/` (`ProfileGateway.ts`, the port, with `ProfileRefused`, the error at a field; `myProfile.ts`, `getMyProfile` and `updateMyProfile`). Same command: `Tests 20 passed (20)`, `WACC.D2.US.J2.A1: 1/1 (FU)`, `WACC.D2.US.J2.A2: 19/19 (FU)`.
+  - **Cycle 2, the adapter, the page and the wiring. RED** (`docker compose -p react-clean-example run --rm --no-deps -T app vitest run src/modules/accounts src/main/modules.test.ts`, `logs/plan3-step7-red2.log`): `./profileApi`, `../main/ProfileRoute` and `./index` missing; `src/main/modules.test.ts` failing on a list without `accounts`. **GREEN:** `infra/profileApi.ts`; `presentation/ProfilePage.tsx`, handed its use cases; `main/` (`ProfileRoute.tsx`, the page wired with the real adapter; `index.ts`, the declaration; `messages.ts`, English; `fakeApi.ts`, the two routes and the seeded tony-stark and peter-parker, test support); `accounts` listed in `src/main/modules.ts`; `src/shared/mocks/api.ts` gains `patch`. Same command: `Test Files 8 passed (8)`, `Tests 38 passed (38)`, `WACC.D2.US.J2.A1: 5/5 (FU), 3/3 (FI)`, `WACC.D2.US.J2.A2: 19/19 (FU), 9/9 (FI)` (`logs/plan3-step7-green2.log`). `make check`: `Test Files 34 passed (34)`, `Tests 181 passed (181)`; `depcruise`: `✔ no dependency violations found (378 modules, 929 dependencies cruised)`: the first real module keeps every rule.
+  - **Cycle 3, end to end:** `e2e/accounts/profile.spec.ts`, written before the module's code but not run on its own before cycle 2's GREEN (its RED would have been the missing "My profile" menu item); run after: `make test-docker-file path=e2e/accounts`: `2 passed (36.3s)`, `WACC.D2.US.J2.A1: 2/2 (FE)`, `WACC.D2.US.J2.A2: 2/2 (FE)`, `WMOD.D1.DV.J1.A2: 2/2 (FE)` (`logs/plan3-step7-e2e.log`).
+  - **Found while building:**
+    - Vitest names a browser group with its browser ("integration (chromium)"), so the reporter tells the kind by the name's start; until then every integration test counted as a unit test.
+    - `tests/setupTests.ts` now hands in the modules' texts too (as `src/main/index.tsx` does), loaded inside its hook; a test that mocks part of the plumbing the modules reach (upstream's account-settings tests mock `@shared/request` with only `request`) gets upstream's languages alone.
+    - The layer order held on real code with no change to Step 3's rules: the port sits in `use-cases/` beside the use cases that need it; the page is handed its use cases by `main/` (`ProfileRoute`), clean-react's factories' way; the only imports across layers in tests are the integration tests' (AD4).
 
 ### Step 8: the human checks, then the commit
 
 The human checks below, then README's "How to Commit", closing the plan (AGENTS.md Clause 13.2). Before they are handed over, the Agentic AI carries out every check itself, exactly as written, after the last full `make test-docker`, fixes what it finds, and records the runs in `logs/` and the results here (AGENTS.md Clause 9.10). How the browser steps are simulated is decided at the start of this step, when the checks are written out. The stories files' columns are filled from a full `make test-docker` run first: both reporters' counts, and Developed, Human checks and Committed.
+
+- **Simulated on 2026-12-31, in Autonomous Work,** after the last full `make test-docker` (Step 7's: `56 passed (10.4m)`, Vitest `Tests 193 passed (193)`, `logs/plan3-step7-test-docker.log`), against the app `make upd` started (`logs/plan3-step8-sim-setup.log`).
+  - **How (AD9):** shell steps run as written with `bash -v`, each check's output in `logs/plan3-step8-sim-check<N>.log`; browser steps run by `logs/plan3-step8-simulate.mjs`, a Playwright script run inside the app's own container (`docker compose -p react-clean-example exec -T app node /workspace/app/logs/plan3-step8-simulate.mjs <part>`), which takes each check's steps as written and prints what it saw beside the step's label. The edits checks 2, 5, 7, 8 and 9 ask for were made and taken back with the editor, as the Human Designer would; a last diff showed every one back.
+  - **Found and changed in the checks** (Clause 9.10(b)): check 1 said a login lands on Welcome (it lands on the analysis dashboard, `/`'s redirect, as before plan 3) and named the chatbot "Chatbot" (its menu item is "AI Assistant"); check 2 missed Biome's warning ("This import is unused.", which doesn't stop the run) and had depcruise's summary wrong (`x 1 dependency violations (1 errors, 0 warnings). 378 modules, 930 dependencies cruised.`); check 3.1 had the module's unit tests as 21 (they're 24, its declaration's 4 counting for WMOD.D1.DV.J1.A2 too); check 6.1 now gives the times in both South African time and UTC; check 8.2 said the page stays empty (upstream's Chinese loading placeholder stays). Each was rewritten and its step simulated again.
+  - **Found and changed in the work:** antd 6 warned that `Alert`'s `message` is deprecated (`title` in its place); changed in `ProfilePage.tsx`, its tests still passing (`make check`: `Tests 181 passed (181)`; `make test-integration unit=accounts`: `Tests 12 passed (12)`).
+  - **Relevance** (Clause 9.10(c)): each check proves at least one story; checks 2 to 5 run the project's own tooling for real, which no test does; check 1 repeats the safety net, kept as the one look with one's own eyes that the restructuring changed nothing; none was removed.
+  - **What the simulation can't judge:** whether the profile page looks right and reads clearly, whether the checks read clearly, and whether they are worth the Human Designer's time. No check is marked done on the simulation's account.
 
 ## File summary
 
@@ -345,16 +425,126 @@ Written in full as each step is built.
 
 ## Human checks
 
-An outline, written 2026-12-29; written out as exact steps (AGENTS.md Clauses 9.5 to 9.9) after Step 7, against what was built, as plan 2's were. Nine checks, following the developer's journeys, then the user's:
+The human checks start here. Written out on 2026-12-31, after Step 7, against what was built; outlined on 2026-12-29.
 
-1. **The app starts and looks as before, with upstream's code in `src/base/`** (WMOD.D5.DV.J5.A1, A2): `make upd`, log in, open a few demo pages; the folder tree shows only `base`, `shared`, `main` and `modules` at the top of `src/`.
-2. **`make check` fails on a boundary import, naming the file, the imported file and the rule** (WMOD.D3.DV.J3.A1): one forbidden import added to the module's `presentation/` (from its `infra/`), `make check` run, the import removed, `make check` green again.
-3. **One module's unit tests, then its integration tests, run on their own** (WMOD.D4.DV.J4.A1): `make test-unit unit=<module>` and `make test-integration unit=<module>`, each with its counts.
+**Setup, once, in a terminal at the project's folder.** Starts the app in the background, at http://127.0.0.1:5173, with the fake API answering (no backend needed):
+
+```shell
+make upd
+```
+
+Expect: `Container react-clean-example-app-1  Started`. The first page load compiles for up to a minute.
+
+**Prepared material:** the fake API's two logins, both with the password `ant.design`: `admin` (whose profile is **tony-stark**, with a description) and `user` (whose profile is **peter-parker**, without one). Nothing to create by hand.
+
+**Who may do what:** anyone logged in may see and change their own profile, and only their own (WACC.D2.US.J2.A1, "only ever my own"). Changing the email asks for the current password; the others don't.
+
+**The commands:** every `make` command below runs in Docker, as `make check` does (README, "Commands"); each starts with an `echo` naming its check and step, so a pasted output can be matched to its step. In a block, `&&` runs the next command only if the one before succeeded.
+
+### The developer's journeys
+
+1. **The app starts and looks as before, with only `base`, `main` and `shared` at the top of `src/` (and `modules`)** (WMOD.D5.DV.J5.A1, A2).
+   - **Why:** plan 3 moved upstream's code under `src/base/` and split our shell into `src/shared/` and `src/main/`; none of it may show in the app (A2), and no upstream page may be lost (A1). The safety net's 54 end-to-end tests pass, so this is the human look at it.
+   1. List the top of `src/` (`ls` lists a folder's contents):
+      ```shell
+      echo '== check 1.1 ==' && ls src src/modules
+      ```
+      Expect: `src:` then `base  main  modules  shared`, and `src/modules:` then `accounts`.
+   2. Open http://127.0.0.1:5173/user/login, type the username `admin` and the password `ant.design`, and click **Login**. Expect: the analysis dashboard, at http://127.0.0.1:5173/dashboard/analysis, with its charts (`/` leads there, as before plan 3), and the usual left menu: Welcome, Admin, Dashboard, Form, List, Profile, Result, Exception, Account, AI Assistant, then the new **My profile** last.
+   3. Click **Welcome** in the menu. Expect: the Welcome page, as before plan 3.
+
+2. **`make check` fails on a boundary import, naming the file, the imported file and the rule** (WMOD.D3.DV.J3.A1).
+   - **Why:** a screen (`presentation/`) may not import its module's adapter (`infra/`); it's handed what it needs by the module's `main/` (Decision 9). The rule is `presentation-imports-no-infra-or-main`; `make check` must name it, with both files, so the fix is obvious.
+   1. Open [src/modules/accounts/presentation/ProfilePage.tsx, line 29](../../src/modules/accounts/presentation/ProfilePage.tsx#L29) and add this line just below it, the last `import`:
+      ```ts
+      import { profileApi } from '../infra/profileApi';
+      ```
+   2. Run the checks:
+      ```shell
+      echo '== check 2.2 ==' && make check
+      ```
+      Expect: under `==> biome lint`, a warning, `! This import is unused.`, which doesn't stop the run; then, under `==> depcruise src (boundary rules)`, `error presentation-imports-no-infra-or-main: src/modules/accounts/presentation/ProfilePage.tsx → src/modules/accounts/infra/profileApi.ts` and `x 1 dependency violations (1 errors, 0 warnings). 378 modules, 930 dependencies cruised.`; the command fails, `make: *** [Makefile:106: check] Error 1`, and no test runs.
+   3. Remove the line you added, then run the checks again:
+      ```shell
+      echo '== check 2.3 ==' && make check
+      ```
+      Expect: `✔ no dependency violations found`, and the tests passing.
+
+3. **One module's unit tests, then its integration tests, run on their own, with their counts** (WMOD.D4.DV.J4.A1).
+   - **Why:** a developer changing one module gets an answer in seconds; `unit=` names a module's folder in `src/modules/`, or `base`, `shared` or `main`.
+   1. ```shell
+      echo '== check 3.1 ==' && make test-unit unit=accounts
+      ```
+      Expect: `Test Files  5 passed (5)`, `Tests  24 passed (24)`, and `WACC.D2.US.J2.A1: 5/5 (FU), 0/0 (FI)`, `WACC.D2.US.J2.A2: 19/19 (FU), 0/0 (FI)`, `WMOD.D1.DV.J1.A2: 4/4 (FU), 0/0 (FI)` (the module's declaration, which proves it's wired in by one entry).
+   2. ```shell
+      echo '== check 3.2 ==' && make test-integration unit=accounts
+      ```
+      Expect: `Test Files  2 passed (2)`, `Tests  12 passed (12)`, and `WACC.D2.US.J2.A1: 0/0 (FU), 3/3 (FI)`, `WACC.D2.US.J2.A2: 0/0 (FU), 9/9 (FI)`.
+
 4. **`make check` runs no integration test, and the counts show each story's kinds** (WMOD.D4.DV.J4.A2, WFND.D2.DV.J2.A4).
-5. **A mistyped story ID fails its test file before any test runs** (Decision 7): one tag changed to an ID no stories file holds, the file run, the tag put back.
-6. **I see my profile and change it** (WACC.D2.US.J2.A1, A2): as `admin`, open the profile; change the description and remove it; change the email with a wrong password, then the right one; take `user`'s username and see the 409 at the field.
-7. **The module unregistered disappears, and registered comes back** (WMOD.D1.DV.J1.A2, A3): its line removed from `src/main/modules.ts`, the menu item gone and its address showing the not-found page, every other page working; the line put back.
-8. **A module needing a missing one stops the app, naming it** (WMOD.D1.DV.J1.A3): the module's `needs` given a name not in the list, the start-up's message read, the change put back.
-9. **`DISPLAY_DEMO_PAGES=false` hides the demo pages, and nothing else** (WMOD.D2.DV.J2.A1): set in `.env`, `make upd`; the demo pages gone from the menu and their addresses showing not-found; logging in and the profile still working; the setting removed, everything back.
+   - **Why:** `make check` runs before every commit and must stay fast; integration tests (`*.int.test.tsx`) run in `make test-docker`. The counts are copied into the stories files, so they must come from a run.
+   1. ```shell
+      echo '== check 4.1 ==' && make check
+      ```
+      Expect, at the end: `Story counts, unit (FU) and integration (FI) tests:`, then one line per story, every one with `0/0 (FI)`, such as `WACC.D2.US.J2.A2: 19/19 (FU), 0/0 (FI)`; then `Untagged unit and integration tests: 60`, each listed with `(FU)`. No `.int.test.` file appears in Vitest's list.
+
+5. **A mistyped story ID fails its test file before any test runs** (Decision 7).
+   - **Why:** a story ID with the right shape and the wrong number would count a test for the wrong story, silently; every ID a test carries must exist in a stories file.
+   1. Open [src/modules/accounts/domain/Username.test.ts, line 12](../../src/modules/accounts/domain/Username.test.ts#L12) and change `'WACC.D2.US.J2.A2'` to `'WACC.D2.US.J2.A9'` (no such story).
+   2. ```shell
+      echo '== check 5.2 ==' && make test-file path=src/modules/accounts/domain/Username.test.ts
+      ```
+      Expect: the file fails with `The tag "WACC.D2.US.J2.A9" is not defined in the configuration`, and `Tests  no tests`.
+   3. Change it back to `'WACC.D2.US.J2.A2'` and run the same command:
+      ```shell
+      echo '== check 5.3 ==' && make test-file path=src/modules/accounts/domain/Username.test.ts
+      ```
+      Expect: `Tests  5 passed (5)`.
+
+### The user's journey
+
+6. **I see my profile and change it; an error shows at its field, and changes nothing** (WACC.D2.US.J2.A1, A2).
+   - **Why:** what the backend holds about me, and only what I change is sent; a changed email needs my password (the backend answers 403 "Invalid password." without the right one); a username another account has is refused (409 "Username already exists."), at the field, never as a raw error. The fake API answers as the backend does.
+   1. Open http://127.0.0.1:5173/user/login, log in as `admin` with the password `ant.design`, and click **My profile** in the menu. Expect: the address http://127.0.0.1:5173/me/profile, and Username `tony-stark`, Email `tony@example.com`, Phone number `0821000001`, Description "Genius, billionaire, philanthropist.", Role `super_admin`, Created `2026-12-01 11:00` and Last changed `2026-12-01 11:00` (in South African time; the fake API's 09:00 UTC).
+   2. Click **Edit**, replace the Description with `I am Iron Man.` and click **Save**. Expect: "Your profile is saved." and the Description `I am Iron Man.`; the Last changed time is now.
+   3. Click **Edit**, change the Email to `stark@example.com`, leave Current password empty, and click **Save**. Expect: under Current password, "Enter your current password to change your email."; nothing saved.
+   4. Type the Current password `wrong-one` and click **Save**. Expect: under Current password, "Invalid password." (the backend's 403).
+   5. Change the Current password to `ant.design` and click **Save**. Expect: "Your profile is saved." and the Email `stark@example.com`.
+   6. Click **Edit**, change the Username to `peter-parker` (user's), and click **Save**. Expect: under Username, "Username already exists." (the backend's 409). Click **Cancel**: the Username is still `tony-stark`.
+   7. Click **Edit**, then **Remove description**. Expect: "Your profile is saved." and the Description "No description".
+   8. Reload the page (F5). Expect: the same as after step 7: Email `stark@example.com`, Description "No description"; the fake API keeps it in this browser.
+   9. Put the seeded profiles back, so the next checks start as written: open the browser's developer tools (F12), **Application** → **Local storage** → http://127.0.0.1:5173, delete the key `fake-api:accounts.profiles`, and reload. Expect: the Email `tony@example.com` and the original description.
+
+### The developer's journeys, with the app
+
+7. **The module unregistered disappears, and registered comes back** (WMOD.D1.DV.J1.A2, A3).
+   - **Why:** one entry in [src/main/modules.ts](../../src/main/modules.ts) wires a module in, and removing it takes out its page, menu item, texts and fake API answers, deleting nothing; its address then shows the not-found page, and every other page works.
+   1. Open [src/main/modules.ts, line 19](../../src/main/modules.ts#L19) and put `// ` in front of `accounts,` (the line becomes `// accounts,`). Save. The running app reloads by itself.
+   2. In the browser, logged in as `admin`, open http://127.0.0.1:5173/welcome. Expect: no **My profile** in the menu.
+   3. Open http://127.0.0.1:5173/me/profile. Expect: "Sorry, the page you visited does not exist." (the layout's 404).
+   4. Open http://127.0.0.1:5173/dashboard/analysis. Expect: the analysis dashboard, as before.
+   5. Remove the `// ` again (the line is `accounts,`), save, and open http://127.0.0.1:5173/me/profile. Expect: **My profile** back in the menu, and tony-stark's profile.
+
+8. **A module needing a missing one stops the app, naming it** (WMOD.D1.DV.J1.A3).
+   - **Why:** a module wired in without one it needs would be half-working; the app refuses to start instead, saying which.
+   1. Open [src/modules/accounts/main/index.ts, line 16](../../src/modules/accounts/main/index.ts#L16) and change `needs: [],` to `needs: ['notes'],`. Save.
+   2. Open http://127.0.0.1:5173/welcome and the browser's developer tools (F12), **Console**. Expect: the app never draws: upstream's loading placeholder stays, in Chinese, "正在加载资源 初次加载资源可能需要较多时间 请耐心等待" ("loading resources; the first load can take longer; please wait"), and the console shows the error `src/main/modules.ts: the module 'accounts' needs 'notes', which isn't listed`.
+   3. Change it back to `needs: [],`, save, and reload. Expect: the Welcome page.
+
+9. **`DISPLAY_DEMO_PAGES=false` hides the demo pages, and nothing else** (WMOD.D2.DV.J2.A1).
+   - **Why:** a product built on the template ships without upstream's demos, which stay in the code as a reference; with the setting missing the app is as before (AGENTS.md Clause 7.9).
+   1. Open [env.example, line 21](../../env.example#L21), change `DISPLAY_DEMO_PAGES=true` to `DISPLAY_DEMO_PAGES=false`, save, and restart the app with the new setting (`make upd` writes `.env` from `env.example` first):
+      ```shell
+      echo '== check 9.1 ==' && make upd
+      ```
+      Expect: `Container react-clean-example-app-1  Started`.
+   2. Open http://127.0.0.1:5173/user/login and log in as `admin` with the password `ant.design`. Expect: you land on http://127.0.0.1:5173/me/profile (`/` now leads to the first module's page), and the menu holds only **My profile**.
+   3. Open http://127.0.0.1:5173/dashboard/analysis. Expect: "Sorry, the page you visited does not exist."
+   4. Open http://127.0.0.1:5173/user/register. Expect: the not-found page (upstream's 404 page, without the layout).
+   5. Put the setting back to `DISPLAY_DEMO_PAGES=true` in [env.example, line 21](../../env.example#L21), save, and restart:
+      ```shell
+      echo '== check 9.5 ==' && make upd
+      ```
+      Then open http://127.0.0.1:5173/dashboard/analysis. Expect: the analysis dashboard, and the full menu, My profile last.
 
 Human checks end here.

@@ -174,18 +174,16 @@ test.describe('The shell around the pages', () => {
       await page.getByText('ProUser').hover(PAGE_LOAD);
       // 退出登录: "log out".
       await page.getByText('退出登录').click();
-      await expect(page).toHaveURL(/\/user\/login/, PAGE_LOAD);
+      // Since plan 4's Step 5 the app's login page is the accounts module's,
+      // /login (its P4-AD2; WACC.D1.VI.J2.A2), where upstream's /user/login
+      // was: changed on purpose. Upstream's page still logs in (logIn above).
+      await expect(page).toHaveURL(/\/login/, PAGE_LOAD);
 
       await page.goto('/welcome');
 
       // The login page, remembering where I was going.
-      await expect(page).toHaveURL(
-        /\/user\/login\?redirect=%2Fwelcome$/,
-        PAGE_LOAD,
-      );
-      await expect(
-        page.getByPlaceholder('Username: admin or user'),
-      ).toBeVisible(PAGE_LOAD);
+      await expect(page).toHaveURL(/\/login\?redirect=%2Fwelcome$/, PAGE_LOAD);
+      await expect(page.getByLabel('Username or email')).toBeVisible(PAGE_LOAD);
     },
   );
 });

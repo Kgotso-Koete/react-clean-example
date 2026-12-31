@@ -9,8 +9,8 @@
       ".worktrees/**",
       "cloudflare-worker/**",
       "src/.umi*/**",
-      "src/services/**",
-      "src/service-worker.js",
+      "src/base/services/**",
+      "src/base/service-worker.js",
       "**/_mock.ts",
       "**/*.md",
       "**/*.less",
@@ -19,11 +19,11 @@
     "overrides": [
       {
         "files": [
-          "src/global.tsx",
-          "src/global.style.ts",
-          "src/loading.tsx",
-          "src/locales/**",
-          "src/pages/**",
+          "src/base/global.tsx",
+          "src/base/global.style.ts",
+          "src/base/loading.tsx",
+          "src/base/locales/**",
+          "src/base/pages/**",
           "tests/__mocks__/**"
         ],
         "rules": ["deslop/unused-file"]
@@ -34,8 +34,8 @@
       },
       {
         "files": [
-          "src/pages/form/advanced-form/index.tsx",
-          "src/pages/table-list/index.tsx"
+          "src/base/pages/form/advanced-form/index.tsx",
+          "src/base/pages/table-list/index.tsx"
         ],
         "rules": ["react-doctor/no-giant-component"]
       }

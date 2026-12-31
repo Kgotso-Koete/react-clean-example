@@ -13,7 +13,10 @@
     "resolveJsonModule": true,
     "types": ["vitest/globals", "node", "vite/client"],
     "paths": {
-      "@/*": ["./src/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@main/*": ["./src/main/*"],
+      "@modules/*": ["./src/modules/*"],
+      "@/*": ["./src/base/*"],
       "@root/*": ["./*"]
     }
   },

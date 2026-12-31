@@ -20,11 +20,11 @@ This is the one list of every plan in this repository. Each plan's details are i
 
 1. **Plan 1, Docker-first and the safety net** (`1-docker-safety-net.md`, stories `WFND`): done, v0.2.0 (2026-12-10).
 2. **Plan 2, Replace Umi with our own wiring**: Vite, React Router, react-intl, our own API client, MSW (`2-replace-umi.md`; it serves stories in `WFND`, `WADM` and `WSEC`): done, v0.3.0 (2026-12-26).
-3. **Plan 3, Modules and DDD layers**: registrable modules, per-module tests, boundary rules, `DISPLAY_DEMO_PAGES` (`3-modules-ddd-layers.md`, stories `WMOD`; it begins the accounts module from two `WACC` stories): planned, v0.3.1 (2026-12-30), steps not built yet.
+3. **Plan 3, Modules and DDD layers**: registrable modules, per-module tests, boundary rules, `DISPLAY_DEMO_PAGES` (`3-modules-ddd-layers.md`, stories `WMOD`; it begins the accounts module from two `WACC` stories): planned, v0.3.1 (2026-12-30); built, v0.4.0 (2026-12-31), in one autonomous run, its human checks simulated, not yet run by the human maintainer.
 4. **Plan 8, South African languages**: the language menu offers English, Afrikaans, isiZulu and Sesotho: not started.
-5. **Plan 4, Account screens** (stories `WACC`): stories written, plan not yet.
-6. **Plan 5, Admin users screens** (stories `WADM`): stories written, plan not yet.
-7. **Plan 6, Organization screens** (stories `WORG`): stories written, plan not yet.
+5. **Plan 4, Account screens** (`4-account.md`, stories `WACC`): written and built, v0.5.0 (2026-12-31), in the same autonomous run as plan 3; its human checks simulated, not yet run by the human maintainer.
+6. **Plan 5, Admin users screens** (`5-admin-users.md`, stories `WADM`): written and built, v0.6.0 (2026-12-31), in the same autonomous run; its human checks simulated, not yet run by the human maintainer.
+7. **Plan 6, Organization screens** (`6-organizations.md`, stories `WORG`): written and built, v0.7.0 (2026-12-31), in the same autonomous run; its human checks simulated, not yet run by the human maintainer.
 8. **Plan 7, Security in the browser** (stories `WSEC`), last, as the backend's plan 17 builds its browser-facing step: stories written, plan not yet.
 
 Then the checklist below.
@@ -45,6 +45,11 @@ The frontend and the backend are released separately, each with its own version 
 | 0.2.2 | 2026-12-18 | None needed: no screen calls the backend yet. |
 | 0.3.0 | 2026-12-26 | None needed: no screen calls the backend yet. |
 | 0.3.1 | 2026-12-30 | None needed: no screen calls the backend yet. |
+| 0.3.2 | 2026-12-31 | None needed: no screen calls the backend yet. |
+| 0.4.0 | 2026-12-31 | None needed: the profile page is answered by the fake API, in the shape of the backend's `GET` and `PATCH /api/v1/account/profile/`. |
+| 0.5.0 | 2026-12-31 | None run against yet: the account screens speak the backend's `/api/v1/account/` routes and CSRF contract, read in its code that day, answered by the fake API in the same shape. |
+| 0.6.0 | 2026-12-31 | None run against yet: the users screens speak the backend's `/api/v1/users/` routes, read in its code at commit `43548062`, answered by the fake API in the same shape. |
+| 0.7.0 | 2026-12-31 | None run against yet: the organization screens speak the backend's `/api/v1/organizations/` routes, read in its code at commit `43548062`, answered by the fake API in the same shape. |
 
 **The rules:**
 - **Every frontend release says which backend it was checked against.** Its `CHANGELOG.md` entry has a **Backend:** line naming the backend version, or "none", and this table copies it in the same change.

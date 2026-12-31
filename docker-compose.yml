@@ -49,4 +49,20 @@ services:
       # .env changes the machine's side, the container always listens on 5173
       # (vite.config.ts; 8000 until plan 2's Step 7, which is the backend's).
       - "127.0.0.1:${APP_PORT:-5173}:5173"
+    environment:
+      # Whether upstream's demo pages show (plan 3, Step 6; WMOD.D2.DV.J2.A1):
+      # `false` hides them, leaving the login page, the layout and your
+      # modules. Vite writes it into the app when it serves it
+      # (config/settings.ts). Shown when it isn't set, as before.
+      DISPLAY_DEMO_PAGES: ${DISPLAY_DEMO_PAGES:-true}
+      # The backend's address, and the fake API's switch (env.example): empty
+      # means the backend's local address, and the fake API on, as before.
+      # Vite writes both into the app when it serves it (config/settings.ts).
+      API_URL: ${API_URL:-}
+      MOCK: ${MOCK:-}
+      # The backend's address as this container reaches it, for the dev
+      # server's /api proxy (env.example); empty, no proxy. When it's set, the
+      # Makefile adds docker-compose.backend.yml, which joins the backend's
+      # Docker network so this address resolves.
+      API_PROXY_TARGET: ${API_PROXY_TARGET:-}
     command: ["npm", "start"]

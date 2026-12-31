@@ -58,6 +58,11 @@ test.describe("Each page's title in the browser tab", () => {
   });
 
   test('the pages inside the layout', STORY, async ({ page }) => {
+    // Every page in one test, each compiled by the dev server on its first
+    // visit: alone it takes close to the safety net's 2 minutes, and it ran
+    // out of them once, in plan 4's Step 5 (its P4-AD9). Four minutes for
+    // this test only; what it checks is unchanged.
+    test.setTimeout(240_000);
     await logIn(page, 'admin');
     for (const [path, title] of TITLES) {
       await page.goto(path);
