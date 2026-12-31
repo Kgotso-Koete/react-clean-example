@@ -27,7 +27,7 @@ Every linter and every unit test (FU), in about 40 seconds; the pre-commit hook 
 make check
 ```
 
-Every test: unit and integration (Vitest), then end-to-end (Playwright), in a throwaway stack of its own, in about 5 minutes; your `make upd` app keeps running. The pre-push hook runs it:
+Every test: unit and integration (Vitest), then end-to-end (Playwright), in a throwaway stack of its own, in about 10 minutes; your `make upd` app keeps running. The pre-push hook runs it:
 ```shell
 make test-docker
 ```
@@ -93,7 +93,7 @@ git commit -m "feat(scope): brief description (vX.Y.Z)"
 Common prefixes: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`
 
 **3. Push the branch**
-The pre-push hook runs every test (`make test-docker`, about 5 minutes) before anything is sent. `-u` links the local branch to its GitHub copy, so `gh pr create` finds it.
+The pre-push hook runs every test (`make test-docker`, about 10 minutes) before anything is sent. `-u` links the local branch to its GitHub copy, so `gh pr create` finds it.
 ```shell
 git push -u origin feature/<short-description>
 ```
@@ -104,7 +104,7 @@ gh pr create --title "feat(scope): brief description" --body "Detailed explanati
 ```
 
 **5. Wait for the CI checks to pass**
-Watch the PR's GitHub Actions checks until they finish; `build-and-test` (about 7 minutes) must pass, or GitHub refuses the merge. Upstream's own checks run too; they aren't required, but nothing merges while any check is red. The PR number is the number at the end of the URL `gh pr create` prints.
+Watch the PR's GitHub Actions checks until they finish; `build-and-test` (about 10 minutes) must pass, or GitHub refuses the merge. Upstream's own checks run too; they aren't required, but nothing merges while any check is red. The PR number is the number at the end of the URL `gh pr create` prints.
 ```shell
 gh pr checks <PR number> --watch
 ```
@@ -116,7 +116,7 @@ gh pr merge --squash --delete-branch
 
 ## Production readiness checklist
 
-This mirrors `docs/plans/0-production-readiness-roadmap.md`, which also records which backend version each frontend version was checked against. It's the last set of changes before the app ships, after plans 1 to 7.
+This mirrors `docs/plans/0-production-readiness-roadmap.md`, which also records which backend version each frontend version was checked against. It's the last set of changes before the app ships, after the plans it lists.
 
 **Already done**
 

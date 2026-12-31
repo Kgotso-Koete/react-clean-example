@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 This repository is a fork of https://github.com/ant-design/ant-design-pro, at its commit `c70e0d89`; upstream's own history is in its releases (https://github.com/ant-design/ant-design-pro/releases). Entries here start at the fork. `package.json`'s `version` is upstream's and doesn't track these versions.
 
+## [0.3.1] - 2026-12-30: Plan 3's decisions and steps, for modules and DDD layers
+
+No code changes: plan 3 and the stories it serves, committed before its first RED (AGENTS.md Clause 13.3).
+
+**Backend:** none needed yet, as no screen calls it.
+
+### Added
+
+- **`docs/plans/3-modules-ddd-layers.md`:** the plan to give the frontend the backend's modular monolith shape, with layers inside each module and rules that enforce them, while the app looks and behaves as before. 15 decisions:
+  - **Shape, mirroring the backend:** upstream's code moves under `src/base/` (Decision 3); our shell in `src/platform/` splits by direction into `src/shared/` and `src/main/` (Decisions 4 and 5); each module in `src/modules/<name>/` has the layers `domain`, `use-cases`, `infra`, `presentation` and `main` (Decision 9).
+  - **Tools:** dependency-cruiser 18.9.1 for the boundary rules, with TypeScript raised from 7.0.2 to 7.1.2 (Decision 6); each Vitest test names its story with a tag, checked against the stories files (Decision 7); tests sit beside the code, and an integration test's name ends in `.int.test.tsx` (Decision 8).
+  - **Registering modules:** one hand-written list, `src/main/modules.ts` (Decision 10); upstream's demo pages are one entry in it, which `DISPLAY_DEMO_PAGES` leaves out (Decision 11).
+  - **The first module:** the account screens are one module, the counterpart of the backend's Identity (Decision 12), begun here as a small start of plan 4's stories: seeing and changing one's own profile (Decision 13).
+  - **Upstream's lines:** plan 2's 45 import lines in 37 upstream files are renamed to the new folders (Decision 14), and the story that keeps upstream intact names the two kinds of line that change (Decision 15).
+- **`docs/plans/user-stories/3-modules-user-stories.md`:** the stories plan 3 serves, under the new feature code `WMOD` (modules and layers), listed in `docs/plans/user-stories/README.md`.
+
+### Changed
+
+- **`docs/plans/0-production-readiness-roadmap.md`:** plan 3 comes before plan 8 (decided on 2026-12-26), and the rows for 0.3.0 and 0.3.1 in the table of backend versions.
+- **`README.md` and `AGENTS.md`:** the time `make test-docker` takes, measured on 2026-12-26.
+- **`AGENTS.md`:** Clause 9.10 brought in from the master copy (dated 30 December 2026): the Agentic AI carries out every human check itself, exactly as written, before handing them over, fixes what it finds, and removes checks that show nothing new. Its frontend note leaves how browser steps are simulated to plan 3's Step 8.
+
 ## [0.3.0] - 2026-12-26: Umi replaced by Vite, React Router and our own wiring
 
 Plan 2 (`docs/plans/2-replace-umi.md`): Umi is gone, and the app looks and behaves as before. Umi's parts were taken away one at a time while the app still ran on Umi, each by a RED and a GREEN, and the build and the router last (Decision 9). The safety net's end-to-end tests (FE) passed at every step.
