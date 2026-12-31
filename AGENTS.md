@@ -104,13 +104,13 @@ A capitalised term has the meaning given here, wherever it appears in this agree
 > - **Delivery**: a git commit, push, pull request or merge.
 > - **Failing Test** and **Passing Test**: RED and GREEN in Test-Driven Development (TDD).
 > - **Full Verification**: `make check`, then `make test-docker`.
-> - **Generated Work**: for example Umi's `src/.umi/` (until plan 2 removes Umi), `src/services/ant-design-pro/` (written by `npm run openapi`), and, from plan 2, MSW's `public/mockServiceWorker.js` (written by `msw init public`) and the TypeScript types generated from the backend's OpenAPI schema.
+> - **Generated Work**: for example Umi's `src/.umi/` (until plan 2 removes Umi), `src/services/ant-design-pro/` (written by `npm run openapi`; since plan 3, in `src/base/services/ant-design-pro/`), and, from plan 2, MSW's `public/mockServiceWorker.js` (written by `msw init public`) and the TypeScript types generated from the backend's OpenAPI schema.
 > - **Operation**: a terminal command (shell, git, docker, make, npm, npx, and so on).
 > - **Plan**: a markdown file in `docs/plans/`. **Story**: a user story in `docs/plans/user-stories/`.
-> - **Prepared Material**: the backend's seed data (`scripts/seed_db.py` in https://github.com/Kgotso-Koete/fastapi-clean-example) for screens that talk to the backend, and the fake API's data for screens that don't (from plan 2's Step 2, the handlers in `src/platform/mocks/`; before it, Umi's `mock/` folder and `_mock.ts` files).
+> - **Prepared Material**: the backend's seed data (`scripts/seed_db.py` in https://github.com/Kgotso-Koete/fastapi-clean-example) for screens that talk to the backend, and the fake API's data for screens that don't (from plan 2's Step 2, the handlers in `src/platform/mocks/`, since plan 3 in `src/main/mocks/` and each module's `main/fakeApi.ts`; before it, Umi's `mock/` folder and `_mock.ts` files).
 > - **Prior Author**: the original author, the maintainers and contributors of the upstream `ant-design-pro` template (https://github.com/ant-design/ant-design-pro). **Inherited Work** is the original author's code as it stood at the fork, commit `c70e0d89`.
 > - **Stage**: a numbered step in a plan's "Proposed Changes", called a "plan step" in these notes. **Step**: one TDD cycle, a RED and its GREEN.
-> - **Standing Check**: Biome (formatting and lint), tsc, `antd lint ./src`, and the boundary rules plan 3 adds.
+> - **Standing Check**: Biome (formatting and lint), tsc, `antd lint ./src`, and the boundary rules (`.dependency-cruiser.cjs`, checked by dependency-cruiser; plan 3, Step 3).
 > - **Work Product**: code, tests, fake-API data, configuration and documentation.
 
 ## Article 2. Purpose and interpretation
@@ -516,8 +516,8 @@ Every Design proposal shall open with one line naming the use it serves and how 
 > - **Status columns:** Developed, Tests passing, Human checks, Committed.
 > - **Counts:** passed/run by kind, such as `12/12 (FU), 9/9 (FI)`. This frontend's kinds: **FU** unit, **FI** integration and **FE** end-to-end (the backend's are **BU**, **BI**, **BS** and **BSm**).
 > - **Gaps in red** (set 2026-11-18): a kind a story has no tests of shows `0/0` in red text, such as `0/0 (FI)` for a story with no integration test. Red is for those `0/0` counts only, and the rule stays even when every story has its tests.
-> - **How a test names its story:** an end-to-end test names its stories with Playwright's `tag` option, such as `{ tag: '@WFND.D4.DV.J4.A2' }` (plan 1). How a Vitest test carries its story ID is set by plan 3. A test proving two stories carries both. A new test names its story in its RED.
-> - **Source of the counts:** at the end of every end-to-end run, the reporter in `e2e/reporters/` prints each story's counts. The column is copied from a full `make test-docker` run.
+> - **How a test names its story:** an end-to-end test names its stories with Playwright's `tag` option, such as `{ tag: '@WFND.D4.DV.J4.A2' }` (plan 1). A unit (FU) or integration (FI) test carries them as Vitest tags, through the `it` its file makes with `taggedIt` (`tests/taggedIt.ts`), such as `const it = taggedIt('WACC.D2.US.J2.A2');`; an ID no stories file holds fails its file (plan 3, Decision 7 and Step 4). A test proving two stories carries both. A new test names its story in its RED.
+> - **Source of the counts:** at the end of every end-to-end run, the reporter in `e2e/reporters/` prints each story's end-to-end (FE) counts, and at the end of every Vitest run, `tests/reporters/story-counts.ts` its unit (FU) and integration (FI) counts (plan 3, Step 4). The column is copied from a full `make test-docker` run.
 > - **Every mention of a test names its kind** (set 2026-12-07): a story, an acceptance criterion or a plan never says "run a test" or "the tests" without saying which kind (FU, FI or FE). A command that runs tests says which kinds it runs, and how fast. The Human Designer's words: "Ambiguity about testing is bad for managing complexity."
 > - **Human checks:** each follows its story's journey (Clause 9.4), and its **Why** line cites the story's ID.
 
@@ -592,7 +592,7 @@ A new party, role or kind of thing shall be raised with the Human Designer in pl
 Work Product shall be arranged in layers, each with its own job. One layer may depend on another only in the agreed direction.
 
 > **Implementation Notes (this Project: software, a frontend)**
-> - Every implementation plan follows DDD and Clean Architecture layering. This repository's layer names, how modules and layers nest, and the tool that enforces the boundaries (the backend uses `lint-imports`) are set by plan 3. Until then, code follows upstream's page co-location (see the Prior Author's notes at the end), and plan 2's replacement wiring lives in `src/platform/` (its Decision 10). Once set, the boundaries are respected, never cut.
+> - Every implementation plan follows DDD and Clean Architecture layering, as plan 3 set it (`docs/plans/3-modules-ddd-layers.md`): `src/base/` is upstream's code, kept to its page co-location (see the Prior Author's notes at the end); `src/shared/` our technical code; `src/modules/<name>/` one feature each, with the layers `domain`, `use-cases`, `infra`, `presentation` and `main`; `src/main/` puts the app together, and `src/main/modules.ts` lists the modules. dependency-cruiser enforces the boundaries (`.dependency-cruiser.cjs`; the backend uses `lint-imports`), in `make check`. The boundaries are respected, never cut.
 
 ### 6.10 Names and places carry meaning
 
@@ -762,7 +762,7 @@ The Agentic AI shall write explanatory notes on the work itself wherever possibl
 (c) A snapshot shall not depend on its live source, so old snapshots keep their meaning.
 
 > **Implementation Notes (this Project: software, a frontend)**
-> - No application or security logic in a folder of generated files, such as `src/.umi/`, `src/services/ant-design-pro/` or the TypeScript types generated from the backend's OpenAPI schema. A person debugging a design or security issue looks in the application code. The Human Designer's words: "It never makes sense to write application/security logic in a folder that is generated by code (like Alembic migrations)."
+> - No application or security logic in a folder of generated files, such as `src/.umi/`, `src/services/ant-design-pro/` (since plan 3, `src/base/services/ant-design-pro/`) or the TypeScript types generated from the backend's OpenAPI schema. A person debugging a design or security issue looks in the application code. The Human Designer's words: "It never makes sense to write application/security logic in a folder that is generated by code (like Alembic migrations)."
 > - **The source** is readable application code, or, for the API's shapes, the backend's OpenAPI schema.
 > - **A generated file is only ever written by its generate command,** run by the Human Designer (such as `npm run openapi`, or `msw init public`). The agent hands over the command, then reads the generated files. It never writes or edits one by hand.
 
@@ -826,7 +826,7 @@ When a Standing Check raises a false alarm, the Agentic AI shall change what tri
 > - **Ports are not exempt.** A port (a TypeScript interface) enters in the same TDD cycle as the first test that needs it: an adapter's integration test, or a consumer's unit test with a fake. The missing port is part of that test's RED. Never write a port as a standalone step "because it has no behavior".
 > - **Every new environment-variable-driven setting** needs:
 >   1. the consuming code's own unit tests, using plain literal values for its internal logic
->   2. a dedicated test proving the settings loader actually reads the variable (where that test lives is set by plan 3)
+>   2. a dedicated test proving the settings loader actually reads the variable: `config/settings.test.ts`, beside the loader `config/settings.ts`, in Vitest's `architecture` group, in Node (plan 3, Step 6)
 >
 >   A hardcoded literal in the consumer's tests alone leaves the environment-variable wiring completely unverified.
 
@@ -835,7 +835,7 @@ When a Standing Check raises a false alarm, the Agentic AI shall change what tri
 Material that exists to support testing, including Prepared Material, is made directly, without a Test of its own. It shall be simple enough to trust.
 
 > **Implementation Notes (this Project: software, a frontend)**
-> - Unit and integration tests are for application code. Seed data, the fake API's handlers and data (from plan 2's Step 2, `src/platform/mocks/handlers/`; before it, Umi's `mock/` folder and `_mock.ts` files) and test helpers are part of the testing *methods*: seed data supports manual testing the way a fixture supports automated testing. Tests are not tested by other tests, and the same goes for seed data and fake-API handlers.
+> - Unit and integration tests are for application code. Seed data, the fake API's handlers and data (from plan 2's Step 2, `src/platform/mocks/handlers/`, since plan 3 `src/main/mocks/handlers/` and each module's `main/fakeApi.ts`; before it, Umi's `mock/` folder and `_mock.ts` files) and test helpers are part of the testing *methods*: seed data supports manual testing the way a fixture supports automated testing. Tests are not tested by other tests, and the same goes for seed data and fake-API handlers.
 > - Only the registry wiring that lists a module's handlers or fixtures is tested, like a module's routes.
 > - The Human Designer's words (2026-11-11, in the backend), after an agent proposed a database test for the seed script: "Seed data should be simple and trustworthy enough that we don't need unit tests for it."
 
@@ -870,10 +870,10 @@ Material that exists to support testing, including Prepared Material, is made di
 > **Implementation Notes (this Project: software, a frontend)**
 > - **Only four commands run tests,** all in Docker, with no Node or npm on the computer (plan 1). Each has one job:
 >   - `make test-file path=<path>`: one unit or integration test file, in seconds, such as a RED or GREEN. Vitest runs it in a real, headless Chromium browser through Playwright (`vitest.config.ts`).
->   - `make check`: every linter (Biome, tsc, `antd lint ./src`) and every Vitest test, in about 40 seconds.
+>   - `make check`: every linter (Biome, tsc, `antd lint ./src`), the boundary rules (dependency-cruiser) and every unit test (FU), never an integration test (FI), in about a minute (plan 3, Steps 3 and 4).
 >   - `make test-docker-file path=<path>`: one end-to-end test file, in a throwaway stack that starts its own app.
->   - `make test-docker`: every test, Vitest then Playwright's end-to-end tests in `e2e/`, in that throwaway stack, in about 10 minutes (measured 2026-12-26).
-> - Narrowing a run to one module (the backend's `unit=<name>`) is set by plan 3.
+>   - `make test-docker`: every test, Vitest's three groups (unit, architecture, integration) then Playwright's end-to-end tests in `e2e/`, in that throwaway stack, in about 11 minutes (measured 2026-12-31).
+> - Narrowing a run to one unit, as the backend's `unit=<name>`: `make test-unit unit=<name>` (its unit tests) and `make test-integration unit=<name>` (its integration tests), `<name>` being `base`, `shared`, `main` or a module's folder (plan 3, Step 4).
 > - **RED:** `make test-file path=<path>`, or for an end-to-end test `make test-docker-file path=<path>`. It must be seen as a running test failure. The lint and type checks run no tests, so they can't show a RED.
 > - **GREEN:** `make check`, not just the one test file. It catches a GREEN whose test passes but that breaks a type, formatting, an antd rule or another test. The agent's GREEN and end-of-step commands are always the full ones: a module's own tests can't show what its change breaks in another module.
 > - **Anything that changes what the running app does (routes, module registration, the API client, login):** the GREEN commands, then `make test-docker`, and only then manual checks in the browser. Don't skip the end-to-end tier.
@@ -1068,7 +1068,7 @@ Tests prove only what they were made to prove. Every Plan's Verification shall e
 > - Set by the Human Designer in the master copy on 2026-12-29, with relevance added to paragraph (c) on 2026-12-30, after the backend's simulated checks found faults a human would otherwise have met. Brought into this copy on 2026-12-30.
 > - **When:** after the last full `make test-docker` (Clause 8.6(d)), before the checks are handed over.
 > - **Shell steps,** such as a `make` target or a `curl` request, run exactly as written, as the master copy's note describes: each check's blocks taken out of the plan in order and run in one bash session with `bash -v`, recorded into `logs/` (Clause 5.9). Nothing is retyped or adjusted by hand.
-> - **Browser steps:** how they are simulated is set by plan 3's Step 8, where its checks are written out.
+> - **Browser steps:** a Playwright script in `logs/`, one part per check, run inside the app's own container against the app `make upd` started (`docker compose -p react-clean-example exec -T app node /workspace/app/logs/<script>.mjs <part>`), taking each step as written and printing what it saw (plan 3, Step 8, its autopilot decision AD9, for the Human Designer to review).
 > - **What may be run:** in Autonomous Work (Clause 4.8), the commands the checks themselves name, including `make down` and `make upd`. Never a `git` command.
 > - **What it can't judge:** whether a page looks right, whether a check reads clearly, and whether it is worth the Human Designer's time. Those stay with the Human Designer.
 > - **A script is faster than a person:** anything that expires, such as a login, is set to outlast a person's pace, or the step says so.
@@ -1198,7 +1198,7 @@ At the start of every Session, and whenever the Human Designer asks to resume, t
 > - **Structure:**
 >   - "Proposed Changes": numbered steps, each listing the test files to write first and the production files to change second
 >   - a File Summary
->   - a Verification Plan: automated tests, architecture checks (Biome, tsc, `antd lint ./src`, and the boundary rules plan 3 adds), then the short list of human checks
+>   - a Verification Plan: automated tests, architecture checks (Biome, tsc, `antd lint ./src`, and the boundary rules, `.dependency-cruiser.cjs`), then the short list of human checks
 
 ### 12.3 Results are recorded with how they were obtained
 

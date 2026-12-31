@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { apiProxy, appDefines } from './config/settings';
 
 // A package's version, from its package.json in the image's node_modules.
 const versionOf = (file: string) =>
@@ -51,14 +52,23 @@ const markdownAsText: Plugin = {
 export default defineConfig({
   plugins: [react(), tailwindcss(), markdownAsText],
   resolve: {
+    // The four units of src/ (plan 3, Decisions 3 to 5 and 14): `@/` is
+    // upstream's own shortcut, which its files use to import each other, and
+    // points at src/base/, where upstream's code lives; `@shared/` is our
+    // technical code with no business meaning, `@main/` the part that puts the
+    // app together, and `@modules/` the features, each a module.
     alias: {
-      '@': join(__dirname, 'src'),
+      '@shared': join(__dirname, 'src/shared'),
+      '@main': join(__dirname, 'src/main'),
+      '@modules': join(__dirname, 'src/modules'),
+      '@': join(__dirname, 'src/base'),
       '@root': __dirname,
     },
   },
   define: {
-    'process.env.API_URL': JSON.stringify(process.env.API_URL ?? ''),
-    'process.env.MOCK': JSON.stringify(process.env.MOCK ?? ''),
+    // API_URL, DISPLAY_DEMO_PAGES (since plan 3's Step 6) and MOCK, from the
+    // one loader vitest.config.ts uses too (config/settings.ts).
+    ...appDefines(process.env),
     'process.env.CI': JSON.stringify(process.env.CI ?? ''),
     'process.env.COMMIT_HASH': JSON.stringify(commitHash),
     __APP_VERSION__: JSON.stringify(versionOf('package.json')),
@@ -77,6 +87,9 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
+    // /api passed on to the backend when API_PROXY_TARGET is set
+    // (config/settings.ts); none otherwise.
+    proxy: apiProxy(process.env),
   },
   preview: {
     host: '0.0.0.0',

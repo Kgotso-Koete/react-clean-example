@@ -9,7 +9,7 @@
     "ignoreUnknown": true,
     "includes": [
       "**/*",
-      "!**/src/services",
+      "!**/src/base/services",
       "!**/mock",
       "!**/dist",
       "!**/server",
@@ -52,12 +52,12 @@
           "level": "error",
           "options": {
             "paths": {
-              "umi": "Umi was replaced by Vite and React Router (docs/plans/2-replace-umi.md); import from react-router or src/platform/."
+              "umi": "Umi was replaced by Vite and React Router (docs/plans/2-replace-umi.md); import from react-router or src/shared/."
             },
             "patterns": [
               {
                 "group": ["@umijs/*"],
-                "message": "Umi was replaced by Vite and React Router (docs/plans/2-replace-umi.md); import from react-router or src/platform/."
+                "message": "Umi was replaced by Vite and React Router (docs/plans/2-replace-umi.md); import from react-router or src/shared/."
               }
             ]
           }

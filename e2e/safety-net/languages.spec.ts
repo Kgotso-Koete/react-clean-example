@@ -61,9 +61,16 @@ test.describe('The languages', () => {
       await page.goto('/user/login');
       await expect(page.getByPlaceholder(ENGLISH)).toBeVisible(PAGE_LOAD);
 
-      // The globe at the top right of the login page.
-      await page.locator('[data-lang] span').first().hover();
-      await page.getByText('简体中文').click();
+      // The globe at the top right of the login page. Its menu opens on hover
+      // and slides in; a click that lands while it is still moving misses, the
+      // mouse leaves the globe and the menu closes. toPass() hovers and clicks
+      // again until the click lands (each click given 5 s), so a slow machine
+      // can't make the test flaky (v0.3.2). It changes nothing the test checks.
+      // https://playwright.dev/docs/test-assertions#expecttopass
+      await expect(async () => {
+        await page.locator('[data-lang] span').first().hover();
+        await page.getByText('简体中文').click({ timeout: 5_000 });
+      }).toPass(PAGE_LOAD);
 
       await expect(page.getByPlaceholder(CHINESE)).toBeVisible(PAGE_LOAD);
       await page.reload();
@@ -86,8 +93,12 @@ test.describe('The languages', () => {
         (window as unknown as { notReloaded: boolean }).notReloaded = true;
       });
       // The globe button in the header; 语言切换 is its label, "switch language".
-      await page.getByRole('button', { name: '语言切换' }).hover();
-      await page.getByText('简体中文').click();
+      // Hovered and clicked again until the click lands, as on the login page
+      // above (v0.3.2).
+      await expect(async () => {
+        await page.getByRole('button', { name: '语言切换' }).hover();
+        await page.getByText('简体中文').click({ timeout: 5_000 });
+      }).toPass(PAGE_LOAD);
 
       // 欢迎: "welcome", the same menu item, now in Chinese.
       await expect(page.getByRole('menuitem', { name: '欢迎' })).toBeVisible();

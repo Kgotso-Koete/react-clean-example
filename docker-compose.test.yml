@@ -13,6 +13,15 @@ services:
       # CI is set (reuseExistingServer: !process.env.CI). Set, the end-to-end
       # tests always start their own app, inside this stack (AGENTS.md 1.3).
       CI: "true"
+      # The tests' own settings, whatever .secrets says for the developer's
+      # app: the demo pages shown (the safety net visits them), the fake API
+      # on, at the default API address (e2e/safety-net/address.spec.ts). This
+      # stack reads the same .env as `make upd`, so without these lines a
+      # developer's DISPLAY_DEMO_PAGES=false or MOCK=none would reach the tests.
+      DISPLAY_DEMO_PAGES: "true"
+      API_URL: ""
+      MOCK: ""
+      API_PROXY_TARGET: ""
     # Until plan 2's Step 7, the test app had its own volumes over the two
     # folders Umi's dev server wrote into the shared project folder
     # (.turbopack, which utoopack locked, and src/.umi). Vite writes only its

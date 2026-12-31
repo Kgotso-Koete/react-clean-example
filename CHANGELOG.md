@@ -6,6 +6,122 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 This repository is a fork of https://github.com/ant-design/ant-design-pro, at its commit `c70e0d89`; upstream's own history is in its releases (https://github.com/ant-design/ant-design-pro/releases). Entries here start at the fork. `package.json`'s `version` is upstream's and doesn't track these versions.
 
+## [0.7.0] - 2026-12-31: The organization screens
+
+Plan 6 (`docs/plans/6-organizations.md`), written and built in the same autonomous run as plans 3 to 5, its design questions decided and recorded as autopilot decisions P6-AD1 to P6-AD8, for review. A new `organizations` module lets people share organizations, invite each other, and look after who is in them, each offered only what their organization role allows.
+
+**Backend:** none run against yet: the screens speak the backend's `/api/v1/organizations/` routes, read in its code at commit `43548062` on 2026-12-31, answered by the fake API in the same shape.
+
+**Human checks:** written out and simulated by the Agentic AI (AGENTS.md Clause 9.10); not run by the human maintainer yet.
+
+### Added
+
+- **The organization roles, defined once** in the module's domain: owner > admin > member, and the lowest role each action needs (WORG.D5.DV.J1.A1).
+- **My organizations** at `/organizations`, and creating one, its name and description checked first (WORG.D1.OM.J1.A1, WORG.D1.US.J1.A1).
+- **One organization's page** at `/organizations/:id`: its members, invitations marked pending or expired; an organization I'm not in looks as if it doesn't exist (WORG.D3.OM.J3.A1, WORG.D1.US.J2.A1).
+- **Looking after it:** editing, deleting (its name typed first), inviting, cancelling invitations, changing roles, removing members and leaving, each offered only to the roles allowed; the last owner told to make someone else an owner first (WORG.D1.OM.J1.A2, A3, WORG.D2.OM.J2.A1, A2, WORG.D3.OM.J3.A2 to A6, WORG.D5.OM.J4.A1).
+- **My invitations** at `/invitations`, to accept or decline (WORG.D2.US.J3.A1 to A3).
+
+### Changed
+
+- **Menu icons:** the users and password pages use icons the layout has (`idcard`, `setting`); `team` and `lock` showed none.
+
+### Fixed
+
+- **Creating an organization after a refused name** (found by simulating human check 4.2): changing a field now clears its message, which stayed under the corrected name; and the Create button's spinner waits 100 ms, since a name refused before sending flicked it on and off so fast that its closing animation never ended, leaving a hidden icon that renamed the button "loading Create" for screen readers and tests.
+- **A logged-in person opening the login or sign-up page** (plan 4, Step 9; WACC.D1.VI.J2.A2): sent on to the page they were going to, or the home page, instead of shown a form the backend refuses while logged in ("You are already authenticated. Consider logging out.").
+
+### Added (developer tooling)
+
+- **`make upd` and `make up` open the app in the default browser** once it answers (`scripts/makefile/open_browser.sh`, `xdg-open` on Linux, `open` on macOS); the app's container has no browser, so Vite can't open one itself. Where neither command works, the address is printed instead. It opens `http://localhost:5173`, not `127.0.0.1`, so the backend's cookie works when the app talks to it.
+- **The backend's address and the fake API's switch in `.secrets`:** `API_URL` and `MOCK` are listed in `env.example` with working defaults (empty: the backend's local address, and the fake API on), and `docker-compose.yml` passes them into the app's container, which it didn't before. `MOCK=none` with `API_URL=http://localhost:8000` points the app at a running backend; a deployment such as Vercel sets `API_URL` in its own settings, read when the app is built. `MOCK` now goes through the settings loader like the others (`config/settings.ts`), with its loader test (WSEC.D2.AT.J2.A4).
+
+- **A dev-only proxy to the backend in Docker:** with `API_PROXY_TARGET` set (and `API_URL=http://localhost:5173`), Vite's dev server passes every `/api` request on to the backend, so the browser talks to one address and the backend needs no CORS. `docker-compose.backend.yml`, used by `make upd` and `make up` only while it's set, joins the app's container to the backend's Docker network (`BACKEND_NETWORK`) without creating or changing it. Production is unaffected: a build calls `API_URL` directly, which needs the backend's CORS.
+
+### Fixed (developer tooling)
+
+- **A developer's `.secrets` no longer reaches the tests:** the throwaway test stack reads the same `.env` as `make upd`, so `DISPLAY_DEMO_PAGES=false` would have hidden the demo pages the safety net visits. `docker-compose.test.yml` now pins the tests' own `DISPLAY_DEMO_PAGES`, `MOCK`, `API_URL` and `API_PROXY_TARGET`, and `vitest.config.ts` always gives the tests the default settings, since `make check` and `make test-file` read `.env` too.
+
+**Left behind in the browser (AGENTS.md Clause 6.12):** none.
+
+## [0.6.0] - 2026-12-31: The admin users screens
+
+Plan 5 (`docs/plans/5-admin-users.md`), written and built in the same autonomous run as plans 3 and 4, its design questions decided and recorded as autopilot decisions P5-AD1 to P5-AD8, for review. A new `users` module lets platform admins find every account and look after it, offering each person only what their role allows.
+
+**Backend:** none run against yet: the screens speak the backend's `/api/v1/users/` routes, read in its code at commit `43548062` on 2026-12-31, answered by the fake API in the same shape.
+
+**Human checks:** written out and simulated by the Agentic AI (AGENTS.md Clause 9.10); not run by the human maintainer yet.
+
+### Added
+
+- **The platform roles, defined once** (`src/shared/auth/platformRoles.ts`): who manages whom, copied from the backend; a role it doesn't know gets no rights (WADM.D4.DV.J1.A1, A2).
+- **The users module** at `/users`, for platform admins only (WADM.D1.US.J1.A2): every account, a page at a time, sorted as chosen (WADM.D1.US.J1.A1); creating, correcting and setting a password (WADM.D2.US.J2.A1 to A3); switching off and on (A4); admin rights, a super admin's (WADM.D3.US.J3.A1, A2); each row offering only what my role allows, my role read from the backend and reloaded after a 403 (WADM.D2.US.J2.A5, WADM.D4.US.J4.A1).
+- **The fake API's accounts:** the backend's seed people, plus one switched off.
+
+### Changed
+
+- **The accounts session asks the platform roles who is an administrator,** in place of its own list.
+
+**Left behind in the browser (AGENTS.md Clause 6.12):** none.
+
+## [0.5.0] - 2026-12-31: The account screens
+
+Plan 4 (`docs/plans/4-account.md`), written and built in the same autonomous run as plan 3, its design questions decided and recorded as autopilot decisions P4-AD1 to P4-AD9, for review. The accounts module grows from one's own profile to signing up, logging in and out, the session ended, and the password; the app's session is now the backend's, through a port the module provides.
+
+**Backend:** none run against yet: every screen speaks the backend's own account routes (`/api/v1/account/…`, its CSRF token and its error shapes, read in its code on 2026-12-31), answered by the fake API in the same shape. Pointing the app at the backend needs its CORS and cookie settings for the app's address.
+
+**Human checks:** written out and simulated by the Agentic AI (AGENTS.md Clause 9.10); not run by the human maintainer yet.
+
+### Added
+
+- **Readable errors,** `src/shared/errors.ts`: any error from the API as one message and each field's own, never raw JSON (WACC.D3.US.J4.A1).
+- **The CSRF token** on every write, by the one API client (WSEC.D2.AT.J2.A1); the fake API hands one out.
+- **Signing up** at `/signup` and **logging in** at `/login`, by username or email, both open to visitors (WACC.D1.VI.J1.A1, J2.A1).
+- **The app's session from the backend:** a module may provide it (who is logged in, logging out, the login page); the accounts module does, so a logged-out visit goes to `/login`, remembering the page (WACC.D1.VI.J2.A2), and the header's log-out ends the backend's session (WACC.D1.US.J1.A1).
+- **The session ended:** a 401 while logged in sends the person to the login page, told so (WACC.D1.US.J1.A2).
+- **Changing the password** at `/me/password`, which ends the session (WACC.D2.US.J3.A1).
+
+### Changed
+
+- **Upstream's header logs out through the app's session** (`AvatarDropdown.tsx`, two lines; P4-AD8).
+- **The safety net:** the logged-out visit now lands on `/login`, on purpose; the every-page title test gets 4 minutes (P4-AD9).
+- **Vitest's integration tests run one file at a time:** one service worker serves every file in the test browser.
+
+**Left behind in the browser (AGENTS.md Clause 6.12):** none.
+
+## [0.4.0] - 2026-12-31: Modules and DDD layers, and the first module
+
+Plan 3 (`docs/plans/3-modules-ddd-layers.md`): the frontend now has the backend's shape. Upstream's code sits, unchanged but for its named lines, in `src/base/`; our shell is split into `src/shared/` and `src/main/`; features are modules in `src/modules/`, each with the same layers, registered in one list and kept apart by boundary rules that `make check` runs. The app looks and behaves as before, with one new page, the start of the accounts module: one's own profile. Built in one autonomous run, with its design questions decided and recorded in the plan as autopilot decisions AD1 to AD9, for review.
+
+**Backend:** none needed yet: the new profile page is answered by the fake API, in the backend's own shape (its `GET` and `PATCH /api/v1/account/profile/`), until plan 4's login talks to the backend.
+
+**Human checks:** written out and simulated by the Agentic AI (AGENTS.md Clause 9.10); not run by the human maintainer yet.
+
+### Added
+
+- **The boundary rules,** `.dependency-cruiser.cjs`, checked by dependency-cruiser 18.9.1 in `make check`, each proved against a small made-up set of files in `tests/architecture/` (Step 3).
+- **Vitest's three groups,** `unit`, `integration` (`*.int.test.tsx`) and `architecture` (in Node); `make check` runs no integration test; `make test-unit unit=<name>` and `make test-integration unit=<name>` run one unit's tests (Step 4).
+- **Story IDs as Vitest tags,** declared from the stories files with `strictTags`, so a mistyped ID fails its file; a reporter prints each story's unit (FU) and integration (FI) counts after every run (Step 4).
+- **The registry:** `src/main/modules.ts`, one list of what each module declares (`src/shared/module.ts`); a missing dependency or a duplicate name stops the start-up, naming it (Step 5).
+- **`DISPLAY_DEMO_PAGES`:** `false` hides upstream's demo pages, leaving the login page, the layout and the modules; `config/settings.ts` passes it, and `API_URL`, to the app and its tests (Step 6).
+- **The accounts module,** `src/modules/accounts/`: one's own profile at `/me/profile`, seen and changed, every layer used once (`domain`, `use-cases`, `infra`, `presentation`, `main`), with its fake API's answers and two seeded profiles (Step 7).
+
+### Changed
+
+- **Upstream's code moved under `src/base/`** with `git mv`; the `@/` shortcut points there. Two of its lines import a file outside `src/` by `@root/` (WMOD.D5.DV.J5.A1), and plan 2's 56 lines naming `@/platform/` now name `@shared/` or `@main/`. `doctor.config.json`'s ignore paths follow (Steps 1 and 2).
+- **`src/platform/` split into `src/shared/` and `src/main/`;** `src/main.tsx` is `src/main/index.tsx`. The logged-in user's fetcher and the app's languages are handed to the shared code at start-up instead of imported (Step 2).
+- **`typescript` raised from `^7.0.2` to `7.1.2`,** pinned, because dependency-cruiser can't read TypeScript 7.0's API (Step 3).
+
+**Left behind in the browser (AGENTS.md Clause 6.12):** none.
+
+## [0.3.2] - 2026-12-31: The language tests stop failing on a busy machine
+
+**Backend:** none needed yet, as no screen calls it.
+
+### Fixed
+
+- **`e2e/safety-net/languages.spec.ts`:** the two tests that switch language from a hover menu (the login page's globe and the header's) failed now and then when the machine was busy, as during the push of 0.3.1, when the backend's own tests were running beside them. The menu opens on hover and slides in; a click that landed while it was still moving hit the item behind it, the mouse left the globe and the menu closed, so the test waited out its 2 minutes. Each hover and click is now retried together until the click lands (Playwright's `expect(...).toPass()`, https://playwright.dev/docs/test-assertions#expecttopass), each click given 5 seconds. What the tests check is unchanged. Chosen over waiting for the menu to stop moving, which Playwright already does and which the busy machine still beat.
+
 ## [0.3.1] - 2026-12-30: Plan 3's decisions and steps, for modules and DDD layers
 
 No code changes: plan 3 and the stories it serves, committed before its first RED (AGENTS.md Clause 13.3).

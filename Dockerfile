@@ -84,5 +84,5 @@ WORKDIR /workspace/app
 EXPOSE 5173
 
 # `npm start` is upstream's own development command: since plan 2's Step 7,
-# Vite's dev server, with the fake API (MSW, src/platform/mocks/) on.
+# Vite's dev server, with the fake API (MSW, src/main/mocks/ since plan 3) on.
 CMD ["npm", "start"]
